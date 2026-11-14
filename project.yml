@@ -1,0 +1,88 @@
+# XcodeGen spec. Snug.xcodeproj is generated from this file and is not
+# committed: run `xcodegen generate` after cloning or after editing this file.
+#
+# MARKETING_VERSION is owned by scripts/release.sh. CURRENT_PROJECT_VERSION stays
+# 0 here; CI stamps a datetime build number before generating.
+#
+# Sources are synced folders: new files under Snug/ and SnugTests/ are picked up
+# without regenerating.
+
+name: Snug
+
+options:
+  bundleIdPrefix: com.byteclub
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 0
+    DEVELOPMENT_TEAM: NZ2D79298H
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  Snug:
+    type: application
+    platform: iOS
+    sources:
+      - path: Snug
+        type: syncedFolder
+    info:
+      path: Snug/Info.plist
+      properties:
+        # Scans in Documents/Scans are visible in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIRequiredDeviceCapabilities: [arm64, lidar]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Snug
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSCameraUsageDescription: "Snug uses the camera and LiDAR scanner to capture objects as 3D models."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        PRODUCT_BUNDLE_IDENTIFIER: com.byteclub.snug.app
+        # XcodeGen's iOS preset sets "1,2" per target, over the project value.
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.byteclub.snug.app.dev
+          INFOPLIST_KEY_CFBundleDisplayName: Snug Dev
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: iPhone Distribution
+          PROVISIONING_PROFILE_SPECIFIER: Snug AppStore
+
+  SnugTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SnugTests
+        type: syncedFolder
+    dependencies:
+      - target: Snug
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.byteclub.snug.app.tests
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  Snug:
+    build:
+      targets:
+        Snug: all
+        SnugTests: [test]
+    test:
+      targets: [SnugTests]

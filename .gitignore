@@ -1,0 +1,56 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# XcodeGen (Snug.xcodeproj is generated from project.yml)
+Snug.xcodeproj/
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM/
+*.xcarchive
+
+# Build output
+build/
+DerivedData/
+.build/
+MacTool/.build/
+.swiftpm/
+
+# Signing material and API keys
+*.p12
+*.mobileprovision
+*.cer
+*.p8
+.env
+.env.*
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# Logs
+*.log
+
+# Scan and reconstruction output
+*.usdz
+*.stl
+*.obj
+*_Images.zip
+snug-recon-out/
+
+# Local tooling and notes
+.claude/
+HANDOFF.md
+.cc_checkpoint
