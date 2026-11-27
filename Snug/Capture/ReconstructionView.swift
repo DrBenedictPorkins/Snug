@@ -14,6 +14,14 @@ struct ReconstructionView: View {
     }
 #else
     @State private var model = ReconstructionModel()
+    /// Defaults on for Area scans, off for Object scans.
+    @State private var keepSurroundings: Bool
+
+    init(scan: Scan, onDone: @escaping () -> Void) {
+        self.scan = scan
+        self.onDone = onDone
+        _keepSurroundings = State(initialValue: scan.mode == .area)
+    }
 
     var body: some View {
         Group {
@@ -29,7 +37,22 @@ struct ReconstructionView: View {
     private var content: some View {
         VStack(spacing: 20) {
             switch model.phase {
-            case .idle, .running:
+            case .idle:
+                Text("Reconstruct").font(.title2.weight(.semibold))
+                Toggle("Keep surroundings", isOn: $keepSurroundings)
+                    .padding(.horizontal)
+                Text(keepSurroundings
+                     ? "On: the model includes the surface and surroundings."
+                     : "Off: the model contains the object only.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                HStack {
+                    Button("Close", action: onDone)
+                    Button("Reconstruct") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
+                        .buttonStyle(.borderedProminent)
+                }
+            case .running:
                 ProgressView(value: model.fraction)
                     .padding(.horizontal)
                 Text("Reconstructing \(Int(model.fraction * 100))%")
@@ -50,14 +73,14 @@ struct ReconstructionView: View {
                 Text("Reconstruction failed: \(message)")
                     .multilineTextAlignment(.center)
                 HStack {
-                    Button("Retry") { model.start(scan: scan) }
+                    Button("Retry") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
                     Button("Close", action: onDone)
                         .buttonStyle(.borderedProminent)
                 }
             case .cancelled:
                 Text("Reconstruction cancelled.")
                 HStack {
-                    Button("Restart") { model.start(scan: scan) }
+                    Button("Restart") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
                     Button("Close", action: onDone)
                         .buttonStyle(.borderedProminent)
                 }
@@ -65,9 +88,6 @@ struct ReconstructionView: View {
         }
         .padding()
         .keepScreenAwake()
-        .task {
-            if model.phase == .idle { model.start(scan: scan) }
-        }
         .onChange(of: model.phase) { _, phase in
             if phase == .complete { onDone() }
         }

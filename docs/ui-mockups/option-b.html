@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snug - Option B: Project gallery</title>
+<style>
+:root{
+  --accent:#30D158;
+  --bg:#000;
+  --card:#1c1c1e;
+  --card2:#2c2c2e;
+  --sep:#38383a;
+  --t1:#fff;
+  --t2:#8e8e93;
+  --warn:#FFD60A;
+  --red:#FF453A;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0b0d;color:#e5e5ea;font-family:var(--font)}
+body{padding:40px 32px 80px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.2px;color:#fff;max-width:1400px;margin:0 auto 8px}
+.lead{font-size:15px;line-height:1.45;color:#98989d;max-width:1400px;margin:0 auto 40px}
+.gallery{display:flex;flex-wrap:wrap;justify-content:center;gap:56px 48px;max-width:1500px;margin:0 auto}
+.col{width:410px}
+.cap{font-size:15px;font-weight:600;color:#fff;margin-bottom:14px;display:flex;gap:10px;align-items:baseline}
+.cap span{color:var(--accent);font-variant-numeric:tabular-nums}
+.notes{list-style:none;margin-top:18px}
+.notes li{font-size:13px;line-height:1.45;color:#98989d;padding-left:14px;position:relative;margin-bottom:6px}
+.notes li:before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#48484a}
+
+/* phone */
+.phone{width:410px;height:864px;border:10px solid #2c2c2e;border-radius:62px;box-shadow:0 0 0 2px #4a4a4e,0 30px 60px rgba(0,0,0,.55);background:#000;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow:hidden;background:var(--bg);border-radius:52px;font-family:var(--font);color:var(--t1)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:30}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 40px;z-index:25;font-size:17px;font-weight:600}
+.status svg{display:block}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff;z-index:40}
+
+/* icons */
+.ic{width:24px;height:24px;display:block}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+/* nav */
+.nav{position:absolute;top:54px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 0 16px;z-index:20}
+.nbtn{min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:17px;padding:0 8px}
+.title{position:absolute;top:98px;left:16px;font-size:34px;line-height:41px;font-weight:700;letter-spacing:.3px;z-index:20}
+.scroll{position:absolute;top:150px;left:0;right:0;bottom:0;overflow:hidden}
+.sec{margin-bottom:12px}
+.sh{height:44px;display:flex;align-items:center;padding:0 12px 0 16px}
+.sh .n{font-size:20px;font-weight:600;letter-spacing:.2px}
+.sh .c{font-size:13px;color:var(--t2);margin-left:8px;margin-top:3px}
+.sh .sp{flex:1}
+.sh .chev{width:20px;height:20px;color:var(--t2)}
+.sh .sa{font-size:15px;color:var(--accent)}
+.row{display:flex;gap:12px;padding:0 16px;overflow:hidden}
+.scan{flex:none;width:150px;height:190px;background:var(--card);border-radius:16px;overflow:hidden;position:relative;border:2px solid transparent}
+.scan.sel{border-color:var(--accent)}
+.thumb{display:block;width:146px;height:110px}
+.scan .b{padding:8px 10px 0}
+.scan .nm{font-size:13px;font-weight:600;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scan .dm{font-size:12px;line-height:16px;color:var(--t2);margin-top:2px;white-space:nowrap}
+.scan .dm.warn{color:#FF9F0A}
+.scan .ft{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.badge{font-size:11px;font-weight:600;letter-spacing:.3px;padding:2px 7px;border-radius:6px;background:#2c2c2e;color:#c7c7cc;text-transform:uppercase}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(48,209,88,.18)}
+.dot.y{background:var(--warn);box-shadow:0 0 0 3px rgba(255,214,10,.18)}
+.dot.g{background:#636366;box-shadow:0 0 0 3px rgba(99,99,102,.25)}
+.chk{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#000}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.chk .ic{width:14px;height:14px}
+.fade{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(to top,#000 20%,rgba(0,0,0,0));z-index:15;pointer-events:none}
+.fab{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;z-index:30;box-shadow:0 8px 24px rgba(48,209,88,.35),0 2px 8px rgba(0,0,0,.6)}
+.fab .ic{width:30px;height:30px;stroke-width:2.4}
+.actbar{position:absolute;left:0;right:0;bottom:0;height:90px;background:#1c1c1e;border-top:1px solid var(--sep);display:flex;padding:6px 8px 0;z-index:30}
+.act{flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#fff}
+.act .ic{width:24px;height:24px;color:var(--accent)}
+.act.del,.act.del .ic{color:var(--red)}
+
+/* viewer */
+.viewer{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#2b2e35 0%,#14161a 55%,#08090a 100%)}
+.viewer svg.scene{position:absolute;left:0;top:0;width:390px;height:844px}
+.topbar{position:absolute;top:54px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:20}
+.rbtn{width:44px;height:44px;border-radius:50%;background:rgba(58,58,60,.7);display:flex;align-items:center;justify-content:center;color:#fff;border:1px solid rgba(255,255,255,.08)}
+.tbt{font-size:17px;font-weight:600;background:rgba(58,58,60,.7);border:1px solid rgba(255,255,255,.08);height:44px;border-radius:22px;padding:0 18px;display:flex;align-items:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);border-top:1px solid #3a3a3c;z-index:20;overflow:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:#5a5a5e;margin:7px auto 0}
+.tabs{display:flex;padding:0 10px;height:44px;margin-top:2px;overflow:hidden;border-bottom:1px solid var(--sep)}
+.tab{flex:none;height:44px;padding:0 14px;display:flex;align-items:center;font-size:15px;color:var(--t2);position:relative;font-weight:500}
+.tab.on{color:var(--accent);font-weight:600}
+.tab.on:after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent)}
+.sbody{padding:12px 16px 0}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tile{grid-column:span 2;background:var(--card2);border-radius:12px;padding:8px 12px 9px}
+.tile.w3{grid-column:span 3}
+.tile .l{font-size:13px;color:var(--t2);line-height:16px}
+.tile .v{font-size:17px;font-weight:600;line-height:22px;margin-top:1px;white-space:nowrap}
+.tile .v small{font-size:13px;font-weight:500;color:#c7c7cc}
+.qual{display:flex;align-items:center;gap:8px;font-size:13px;line-height:17px;color:#c7c7cc;margin:10px 2px 10px}
+.qual .dot{flex:none}
+.qual b{color:#fff;font-weight:600}
+.ai{background:#232326;border:1px solid #333336;border-radius:14px;padding:10px 14px 8px}
+.ai .h{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.2px}
+.ai .h i{font-style:normal;color:var(--t2);font-weight:500}
+.ai p{font-size:15px;line-height:20px;margin-top:4px;color:#f2f2f7}
+.ai .f{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.ai .cp{font-size:12px;color:var(--t2);line-height:15px;max-width:200px}
+.btn{height:44px;min-width:44px;padding:0 18px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.btn.sec{background:rgba(48,209,88,.14);color:var(--accent)}
+.btn.pri{background:var(--accent);color:#000}
+.btn.txt{color:var(--accent);font-weight:500}
+
+/* notes */
+.note{background:var(--card2);border-radius:14px;padding:10px 12px 11px;margin-bottom:8px}
+.nh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);line-height:20px}
+.pin{flex:none;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#000;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
+.nh .sp{flex:1}
+.voice{display:flex;align-items:center;gap:10px;margin-top:4px}
+.play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center}
+.play .ic{width:20px;height:20px;margin-left:2px}
+.wave{flex:1;height:36px}
+.dur{font-size:13px;color:#c7c7cc;font-variant-numeric:tabular-nums;width:30px;text-align:right}
+.tr{font-size:15px;line-height:20px;margin-top:4px;color:#f2f2f7}
+.mic{display:flex;flex-direction:column;align-items:center;margin-top:12px}
+.micb{width:76px;height:76px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(48,209,88,.16),0 6px 20px rgba(0,0,0,.5)}
+.micb .ic{width:34px;height:34px;stroke-width:2}
+.miccap{font-size:13px;line-height:17px;color:var(--t2);text-align:center;margin-top:12px;max-width:300px}
+
+/* capture */
+.cam{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#2a2d31 0%,#16181b 45%,#07080a 100%)}
+.cam svg.sil{position:absolute;left:0;top:0;width:390px;height:844px}
+.ctop{position:absolute;top:54px;left:0;right:0;height:44px;display:flex;align-items:center;padding:0 8px;z-index:20}
+.ctop .nbtn{color:#fff;font-size:17px}
+.chips{position:absolute;top:102px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:20}
+.chip{height:32px;padding:0 12px;border-radius:16px;background:rgba(60,60,67,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip .dot{width:7px;height:7px;box-shadow:none}
+.banner{position:absolute;top:144px;left:16px;right:16px;height:44px;border-radius:12px;background:rgba(255,214,10,.16);border:1px solid rgba(255,214,10,.55);color:var(--warn);display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;font-weight:600;z-index:20}
+.banner .ic{width:22px;height:22px;flex:none}
+.dial{position:absolute;left:50%;top:430px;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;border:2px dashed rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:17px;color:rgba(255,255,255,.75);padding:0 40px;z-index:10}
+.ccard{position:absolute;left:8px;right:8px;bottom:26px;border-radius:26px;background:rgba(28,28,30,.9);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(20px);padding:12px;display:flex;align-items:center;gap:8px;z-index:20}
+.ring{flex:none;width:76px;display:flex;flex-direction:column;align-items:center}
+.ring .rc{position:relative;width:64px;height:64px}
+.ring .rc svg{width:64px;height:64px;display:block;transform:rotate(-90deg)}
+.ring .rc b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+.ring span{font-size:12px;line-height:14px;color:var(--t2);text-align:center;margin-top:5px}
+.ck{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.ck div{display:flex;align-items:center;gap:6px;font-size:13px;line-height:16px;white-space:nowrap}
+.ck .ic{width:14px;height:14px;flex:none;stroke-width:3}
+.ck .d{color:var(--accent)}
+.ck .p{color:#fff}
+.ck .p .ic{color:var(--warn)}
+.ck .n{color:var(--t2)}
+.ck .n .ic{color:#636366}
+.cbtn{flex:none;width:84px;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.cbtn .btn{padding:0;width:84px}
+
+/* inset */
+.inset{margin-top:20px;width:410px;background:#141416;border:1px solid #2c2c2e;border-radius:18px;padding:12px 14px 14px}
+.inset .it{font-size:12px;color:var(--t2);letter-spacing:.3px;text-transform:uppercase;margin-bottom:10px}
+.inset .ib{display:flex;gap:12px;align-items:center}
+.inset .pc{flex:none;width:110px;height:92px;border-radius:12px;background:#0b0c0e;border:1px solid #2c2c2e;overflow:hidden}
+.inset .tx{font-size:15px;line-height:20px;color:#fff;font-weight:600}
+.inset .sb{font-size:13px;line-height:17px;color:var(--t2);margin-top:3px}
+.inset .bt{display:flex;gap:10px;margin-top:12px}
+.inset .bt .btn{flex:1}
+</style>
+</head>
+<body>
+
+<!-- sprite: icons, gradients, thumbnails -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e5e5ea"/><stop offset="1" stop-color="#aeaeb2"/></linearGradient>
+    <linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e8e93"/><stop offset="1" stop-color="#636366"/></linearGradient>
+    <linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#636366"/><stop offset="1" stop-color="#3a3a3c"/></linearGradient>
+    <linearGradient id="bTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8d0ff"/><stop offset="1" stop-color="#5aa0f0"/></linearGradient>
+    <linearGradient id="bL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b86d6"/><stop offset="1" stop-color="#2f5fa6"/></linearGradient>
+    <linearGradient id="bR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f5fa6"/><stop offset="1" stop-color="#1f3f73"/></linearGradient>
+    <linearGradient id="oTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ffb340"/></linearGradient>
+    <linearGradient id="oL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e08a1a"/><stop offset="1" stop-color="#a85f0a"/></linearGradient>
+    <linearGradient id="oR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a85f0a"/><stop offset="1" stop-color="#6e3d05"/></linearGradient>
+    <linearGradient id="mBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ae79a"/><stop offset=".5" stop-color="#30D158"/><stop offset="1" stop-color="#17702f"/></linearGradient>
+    <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c7c7cc"/><stop offset=".5" stop-color="#8e8e93"/><stop offset="1" stop-color="#48484a"/></linearGradient>
+    <radialGradient id="gBg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#34363c"/><stop offset="1" stop-color="#18191c"/></radialGradient>
+    <radialGradient id="gShadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="i-half" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 010 14z" fill="currentColor"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></symbol>
+
+  <!-- thumbnails 150x112 -->
+  <symbol id="t1" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="url(#gBg)"/>
+    <ellipse cx="78" cy="96" rx="62" ry="9" fill="url(#gShadow)"/>
+    <polygon points="12,58 116,30 140,42 36,72" fill="url(#bTop)"/>
+    <polygon points="36,72 140,42 140,58 36,88" fill="url(#bL)"/>
+    <polygon points="12,58 36,72 36,88 12,74" fill="url(#bR)"/>
+    <polygon points="60,56 76,52 82,56 66,60" fill="#1f3f73" opacity=".7"/>
+    <polygon points="90,48 106,44 112,48 96,52" fill="#1f3f73" opacity=".7"/>
+  </symbol>
+  <symbol id="t2" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="url(#gBg)"/>
+    <ellipse cx="78" cy="100" rx="40" ry="7" fill="url(#gShadow)"/>
+    <path d="M56 22V66Q56 94 84 94Q112 94 112 66V50" fill="none" stroke="#10501f" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 4)"/>
+    <path d="M56 22V66Q56 94 84 94Q112 94 112 66V50" fill="none" stroke="url(#mBody)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="40" y="10" width="32" height="12" rx="3" fill="url(#gTop)"/>
+    <circle cx="48" cy="16" r="2.2" fill="#3a3a3c"/><circle cx="64" cy="16" r="2.2" fill="#3a3a3c"/>
+  </symbol>
+  <symbol id="t3" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="url(#gBg)"/>
+    <ellipse cx="75" cy="102" rx="46" ry="7" fill="url(#gShadow)"/>
+    <polygon points="75,16 115,34 75,52 35,34" fill="url(#oTop)"/>
+    <polygon points="35,34 75,52 75,96 35,78" fill="url(#oL)"/>
+    <polygon points="75,52 115,34 115,78 75,96" fill="url(#oR)"/>
+    <polygon points="44,44 66,54 66,84 44,74" fill="#ffd9a0" opacity=".25"/>
+  </symbol>
+  <symbol id="t4" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="url(#gBg)"/>
+    <ellipse cx="74" cy="100" rx="58" ry="8" fill="url(#gShadow)"/>
+    <polygon points="22,66 82,48 82,22 22,40" fill="url(#gL)"/>
+    <polygon points="22,66 82,48 126,68 66,88" fill="url(#gTop)"/>
+    <polygon points="66,88 126,68 126,80 66,100" fill="url(#gL)"/>
+    <polygon points="22,66 66,88 66,100 22,78" fill="url(#gR)"/>
+    <ellipse cx="96" cy="68" rx="8" ry="3.6" fill="#2c2c2e" transform="rotate(-18 96 68)"/>
+    <ellipse cx="62" cy="34" rx="6" ry="4" fill="#2c2c2e" transform="rotate(-16 62 34)"/>
+  </symbol>
+  <symbol id="t5" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="url(#gBg)"/>
+    <ellipse cx="75" cy="98" rx="48" ry="8" fill="url(#gShadow)"/>
+    <path d="M35 36V76A40 16 0 0 0 115 76V36Z" fill="url(#bL)"/>
+    <ellipse cx="75" cy="36" rx="40" ry="16" fill="url(#bTop)"/>
+    <ellipse cx="75" cy="36" rx="19" ry="7.5" fill="#1f3f73"/>
+  </symbol>
+  <symbol id="t6" viewBox="0 0 150 112">
+    <rect width="150" height="112" fill="#1f2023"/>
+    <g fill="none" stroke="#636366" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round">
+      <polygon points="75,22 111,38 75,54 39,38"/>
+      <polygon points="39,38 75,54 75,92 39,76"/>
+      <polygon points="75,54 111,38 111,76 75,92"/>
+    </g>
+    <g fill="#8e8e93"><circle cx="60" cy="40" r="1.4"/><circle cx="82" cy="34" r="1.4"/><circle cx="92" cy="44" r="1.4"/><circle cx="52" cy="62" r="1.4"/><circle cx="96" cy="66" r="1.4"/><circle cx="70" cy="76" r="1.4"/><circle cx="84" cy="58" r="1.4"/></g>
+  </symbol>
+</svg>
+
+<h1>Option B: Project gallery</h1>
+<p class="lead">Scans are grouped into projects. A project is one thing being designed and holds the related scans: the site, the old part and a test print. The gallery is thumbnail-first. The scan detail is a full-screen 3D viewer with a draggable bottom sheet.</p>
+
+<div class="gallery">
+
+<!-- ============ SCREEN 1 ============ -->
+<div class="col">
+  <div class="cap"><span>1</span>Projects gallery</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span>
+      <svg width="66" height="14" viewBox="0 0 66 14"><g fill="#fff"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></g><path d="M25 5a9 9 0 0114 0M27.5 8a5.5 5.5 0 019 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="11.5" r="1.8" fill="#fff"/><rect x="45" y="1" width="20" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="46.5" y="2.5" width="14" height="9" rx="2" fill="#fff"/></svg>
+    </div>
+    <div class="nav">
+      <div class="nbtn"><svg class="ic"><use href="#i-search"/></svg></div>
+      <div class="nbtn">Select</div>
+    </div>
+    <div class="title">Projects</div>
+    <div class="scroll">
+      <div class="sec">
+        <div class="sh"><span class="n">Garage door hook</span><span class="c">3 scans</span><span class="sp"></span><svg class="chev ic"><use href="#i-chev"/></svg></div>
+        <div class="row">
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t1"/></svg><div class="b"><div class="nm">Door top edge</div><div class="dm">1840 x 62 x 41 mm</div><div class="ft"><span class="badge">Area</span><span class="dot"></span></div></div></div>
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t2"/></svg><div class="b"><div class="nm">Hook v6 test print</div><div class="dm">142 x 60 x 38 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t3"/></svg><div class="b"><div class="nm">Box face</div><div class="dm">96 x 96 x 12 mm</div><div class="ft"><span class="badge">Object</span><span class="dot y"></span></div></div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sh"><span class="n">Dishwasher bracket</span><span class="c">2 scans</span><span class="sp"></span><svg class="chev ic"><use href="#i-chev"/></svg></div>
+        <div class="row">
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t4"/></svg><div class="b"><div class="nm">Old bracket</div><div class="dm">88 x 54 x 32 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t5"/></svg><div class="b"><div class="nm">Rail clip test</div><div class="dm">44 x 44 x 28 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sh"><span class="n">Unfiled</span><span class="c">1 scan</span><span class="sp"></span><svg class="chev ic"><use href="#i-chev"/></svg></div>
+        <div class="row">
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t6"/></svg><div class="b"><div class="nm">Scan 27 Nov</div><div class="dm warn">Not reconstructed</div><div class="ft"><span class="badge">Object</span><span class="dot g"></span></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="fade"></div>
+    <div class="fab"><svg class="ic"><use href="#i-plus"/></svg></div>
+    <div class="home"></div>
+  </div></div>
+  <ul class="notes">
+    <li>Thumbnail-first cards: a scan is recognised by its shape before its name is read.</li>
+    <li>Each project is one row that scrolls sideways. The partly visible third card shows that the row continues.</li>
+    <li>Mode badge and quality dot are on the card, so an area scan or a fair-quality scan is visible without opening it.</li>
+    <li>Unfiled holds scans without a project. An unreconstructed scan states its state in place of its dimensions.</li>
+  </ul>
+</div>
+
+<!-- ============ SCREEN 2 ============ -->
+<div class="col">
+  <div class="cap"><span>2</span>Multi-select management</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span>
+      <svg width="66" height="14" viewBox="0 0 66 14"><g fill="#fff"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></g><path d="M25 5a9 9 0 0114 0M27.5 8a5.5 5.5 0 019 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="11.5" r="1.8" fill="#fff"/><rect x="45" y="1" width="20" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="46.5" y="2.5" width="14" height="9" rx="2" fill="#fff"/></svg>
+    </div>
+    <div class="nav">
+      <div class="nbtn" style="font-weight:600">Done</div>
+    </div>
+    <div class="title">2 selected</div>
+    <div class="scroll">
+      <div class="sec">
+        <div class="sh"><span class="n">Garage door hook</span><span class="c">3 scans</span><span class="sp"></span><span class="sa">Select all</span></div>
+        <div class="row">
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t1"/></svg><div class="chk"></div><div class="b"><div class="nm">Door top edge</div><div class="dm">1840 x 62 x 41 mm</div><div class="ft"><span class="badge">Area</span><span class="dot"></span></div></div></div>
+          <div class="scan sel"><svg class="thumb" viewBox="0 0 150 112"><use href="#t2"/></svg><div class="chk on"><svg class="ic"><use href="#i-check"/></svg></div><div class="b"><div class="nm">Hook v6 test print</div><div class="dm">142 x 60 x 38 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t3"/></svg><div class="chk"></div><div class="b"><div class="nm">Box face</div><div class="dm">96 x 96 x 12 mm</div><div class="ft"><span class="badge">Object</span><span class="dot y"></span></div></div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sh"><span class="n">Dishwasher bracket</span><span class="c">2 scans</span><span class="sp"></span><span class="sa">Select all</span></div>
+        <div class="row">
+          <div class="scan sel"><svg class="thumb" viewBox="0 0 150 112"><use href="#t4"/></svg><div class="chk on"><svg class="ic"><use href="#i-check"/></svg></div><div class="b"><div class="nm">Old bracket</div><div class="dm">88 x 54 x 32 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t5"/></svg><div class="chk"></div><div class="b"><div class="nm">Rail clip test</div><div class="dm">44 x 44 x 28 mm</div><div class="ft"><span class="badge">Object</span><span class="dot"></span></div></div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sh"><span class="n">Unfiled</span><span class="c">1 scan</span><span class="sp"></span><span class="sa">Select all</span></div>
+        <div class="row">
+          <div class="scan"><svg class="thumb" viewBox="0 0 150 112"><use href="#t6"/></svg><div class="chk"></div><div class="b"><div class="nm">Scan 27 Nov</div><div class="dm warn">Not reconstructed</div><div class="ft"><span class="badge">Object</span><span class="dot g"></span></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="actbar">
+      <div class="act"><svg class="ic"><use href="#i-folder"/></svg>Move to project</div>
+      <div class="act"><svg class="ic"><use href="#i-share"/></svg>Export</div>
+      <div class="act"><svg class="ic"><use href="#i-tag"/></svg>Tag</div>
+      <div class="act del"><svg class="ic"><use href="#i-trash"/></svg>Delete</div>
+    </div>
+    <div class="home"></div>
+  </div></div>
+  <ul class="notes">
+    <li>Selection mode keeps the gallery layout. Only the checkmarks, the title and the action bar change.</li>
+    <li>Selection spans projects: the two selected scans belong to different projects.</li>
+    <li>Action bar order: Move to project, Export, Tag, Delete. Delete is red and last.</li>
+    <li>Select all is per project section.</li>
+  </ul>
+</div>
+
+<!-- ============ SCREEN 3 ============ -->
+<div class="col">
+  <div class="cap"><span>3</span>Scan viewer with sheet</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span>
+      <svg width="66" height="14" viewBox="0 0 66 14"><g fill="#fff"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></g><path d="M25 5a9 9 0 0114 0M27.5 8a5.5 5.5 0 019 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="11.5" r="1.8" fill="#fff"/><rect x="45" y="1" width="20" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="46.5" y="2.5" width="14" height="9" rx="2" fill="#fff"/></svg>
+    </div>
+    <div class="viewer">
+      <svg class="scene" viewBox="0 0 390 844">
+        <g transform="translate(12,-50)">
+          <g fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1">
+            <ellipse cx="205" cy="372" rx="190" ry="84"/><ellipse cx="205" cy="372" rx="130" ry="58"/><ellipse cx="205" cy="372" rx="70" ry="31"/>
+          </g>
+          <ellipse cx="205" cy="382" rx="170" ry="40" fill="url(#gShadow)"/>
+          <!-- plate: top, front, left -->
+          <polygon points="60,290 260,230 350,275 150,335" fill="url(#gTop)"/>
+          <polygon points="150,335 350,275 350,345 150,405" fill="url(#gL)"/>
+          <polygon points="60,290 150,335 150,405 60,360" fill="url(#gR)"/>
+          <ellipse cx="205" cy="283" rx="17" ry="9" transform="rotate(-18 205 283)" fill="#1c1c1e"/>
+          <ellipse cx="205" cy="286" rx="17" ry="9" transform="rotate(-18 205 286)" fill="none" stroke="#636366" stroke-width="1.5"/>
+          <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1" stroke-linejoin="round">
+            <polygon points="60,290 260,230 350,275 350,345 150,405 60,360"/><path d="M150,335V405M150,335L350,275M60,290L150,335"/>
+          </g>
+          <!-- bounding box -->
+          <polygon points="48,282 262,218 362,270 362,350 150,418 48,366" fill="none" stroke="#30D158" stroke-width="1.5" stroke-dasharray="6 5" stroke-linejoin="round"/>
+          <!-- dimension lines -->
+          <g stroke="#30D158" stroke-width="1.5" fill="none" stroke-linecap="round">
+            <path d="M150,431L350,371"/><path d="M150,424v14M350,364v14"/>
+            <path d="M38,376L128,421"/><path d="M33,370l8,12M123,415l8,12" />
+            <path d="M34,290V360"/><path d="M28,290h12M28,360h12"/>
+          </g>
+          <g font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" text-anchor="middle">
+            <rect x="222" y="388" width="56" height="21" rx="10.5" fill="#0d0e10" stroke="#30D158"/><text x="250" y="403" fill="#fff">142.3 mm</text>
+            <rect x="55" y="388" width="52" height="21" rx="10.5" fill="#0d0e10" stroke="#30D158"/><text x="81" y="403" fill="#fff">60.1 mm</text>
+            <rect x="6" y="314" width="56" height="21" rx="10.5" fill="#0d0e10" stroke="#30D158"/><text x="34" y="329" fill="#fff">38.4 mm</text>
+          </g>
+          <!-- measurement -->
+          <path d="M96,300L176,278" stroke="#FFD60A" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="96" cy="300" r="5" fill="#FFD60A" stroke="#000" stroke-width="1.5"/><circle cx="176" cy="278" r="5" fill="#FFD60A" stroke="#000" stroke-width="1.5"/>
+          <g font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+            <rect x="108" y="251" width="56" height="21" rx="10.5" fill="#FFD60A"/><text x="136" y="266" fill="#000">41.2 mm</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="topbar">
+      <div class="rbtn"><svg class="ic"><use href="#i-back"/></svg></div>
+      <div class="tbt">Hook v6 test print</div>
+      <div class="rbtn"><svg class="ic"><use href="#i-share"/></svg></div>
+    </div>
+    <div class="sheet" style="height:426px">
+      <div class="grab"></div>
+      <div class="tabs"><div class="tab on">Size</div><div class="tab">Measurements</div><div class="tab">Notes</div><div class="tab">AI</div><div class="tab">Export</div></div>
+      <div class="sbody">
+        <div class="tiles">
+          <div class="tile"><div class="l">Width</div><div class="v">142.3 <small>mm</small></div></div>
+          <div class="tile"><div class="l">Depth</div><div class="v">60.1 <small>mm</small></div></div>
+          <div class="tile"><div class="l">Height</div><div class="v">38.4 <small>mm</small></div></div>
+          <div class="tile w3"><div class="l">Volume</div><div class="v">214 <small>cm&sup3;</small></div></div>
+          <div class="tile w3"><div class="l">Surface area</div><div class="v">318 <small>cm&sup2;</small></div></div>
+        </div>
+        <div class="qual"><span class="dot"></span><span><b>Scan quality: Good</b> (84 of 86 shots used, 2 passes)</span></div>
+        <div class="ai">
+          <div class="h"><span>AI analysis</span><i>Preview of AI tab</i></div>
+          <p>Rectangular plate with one through hole, approx. 6.6 mm. Longest edge 142 mm. Flat faces within 0.4 mm.</p>
+          <div class="f"><div class="cp">Generated from mesh + measurements</div><div class="btn sec">Re-run</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="home"></div>
+  </div></div>
+  <ul class="notes">
+    <li>The model is full screen. The sheet is about half height, so the model stays visible while values are read.</li>
+    <li>Dimensions are drawn on the bounding box edges and repeated as values in the Size tab. The yellow line is a user measurement.</li>
+    <li>Tabs scroll sideways: Size, Measurements, Notes, AI, Export. The AI tab content is previewed on the Size tab with a Re-run button.</li>
+    <li>The quality line states the shots used and the pass count behind the result.</li>
+  </ul>
+</div>
+
+<!-- ============ SCREEN 4 ============ -->
+<div class="col">
+  <div class="cap"><span>4</span>Voice annotation pinned to the model</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span>
+      <svg width="66" height="14" viewBox="0 0 66 14"><g fill="#fff"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></g><path d="M25 5a9 9 0 0114 0M27.5 8a5.5 5.5 0 019 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="11.5" r="1.8" fill="#fff"/><rect x="45" y="1" width="20" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="46.5" y="2.5" width="14" height="9" rx="2" fill="#fff"/></svg>
+    </div>
+    <div class="viewer">
+      <svg class="scene" viewBox="0 0 390 844">
+        <g transform="translate(12,-90)">
+          <g fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1">
+            <ellipse cx="205" cy="372" rx="190" ry="84"/><ellipse cx="205" cy="372" rx="130" ry="58"/><ellipse cx="205" cy="372" rx="70" ry="31"/>
+          </g>
+          <ellipse cx="205" cy="382" rx="170" ry="40" fill="url(#gShadow)"/>
+          <polygon points="60,290 260,230 350,275 150,335" fill="url(#gTop)"/>
+          <polygon points="150,335 350,275 350,345 150,405" fill="url(#gL)"/>
+          <polygon points="60,290 150,335 150,405 60,360" fill="url(#gR)"/>
+          <ellipse cx="205" cy="283" rx="17" ry="9" transform="rotate(-18 205 283)" fill="#1c1c1e"/>
+          <ellipse cx="205" cy="286" rx="17" ry="9" transform="rotate(-18 205 286)" fill="none" stroke="#636366" stroke-width="1.5"/>
+          <g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1" stroke-linejoin="round">
+            <polygon points="60,290 260,230 350,275 350,345 150,405 60,360"/><path d="M150,335V405M150,335L350,275M60,290L150,335"/>
+          </g>
+          <!-- pin 1 on left side face edge region; pin 2 on top face -->
+          <g font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+            <path d="M104,372L104,358" stroke="#30D158" stroke-width="2"/>
+            <circle cx="104" cy="372" r="3" fill="#30D158"/>
+            <circle cx="104" cy="346" r="14" fill="#30D158" stroke="#000" stroke-width="2"/><text x="104" y="351" fill="#000">1</text>
+            <path d="M282,284L282,262" stroke="#30D158" stroke-width="2"/>
+            <circle cx="282" cy="284" r="3" fill="#30D158"/>
+            <circle cx="282" cy="250" r="14" fill="#30D158" stroke="#000" stroke-width="2"/><text x="282" y="255" fill="#000">2</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="topbar">
+      <div class="rbtn"><svg class="ic"><use href="#i-back"/></svg></div>
+      <div class="tbt">Hook v6 test print</div>
+      <div class="rbtn"><svg class="ic"><use href="#i-share"/></svg></div>
+    </div>
+    <div class="sheet" style="height:414px">
+      <div class="grab"></div>
+      <div class="tabs"><div class="tab">Size</div><div class="tab">Measurements</div><div class="tab on">Notes</div><div class="tab">AI</div><div class="tab">Export</div></div>
+      <div class="sbody">
+        <div class="note">
+          <div class="nh"><span class="pin">1</span><span>Pinned to point 1</span><span class="sp"></span><span>Voice</span></div>
+          <div class="voice">
+            <div class="play"><svg class="ic"><use href="#i-play"/></svg></div>
+            <svg class="wave" viewBox="0 0 200 36" preserveAspectRatio="none">
+              <g fill="#30D158">
+                <rect x="0" y="14" width="3" height="8" rx="1.5"/><rect x="6" y="10" width="3" height="16" rx="1.5"/><rect x="12" y="6" width="3" height="24" rx="1.5"/><rect x="18" y="12" width="3" height="12" rx="1.5"/><rect x="24" y="4" width="3" height="28" rx="1.5"/><rect x="30" y="9" width="3" height="18" rx="1.5"/><rect x="36" y="13" width="3" height="10" rx="1.5"/><rect x="42" y="2" width="3" height="32" rx="1.5"/><rect x="48" y="8" width="3" height="20" rx="1.5"/><rect x="54" y="12" width="3" height="12" rx="1.5"/><rect x="60" y="5" width="3" height="26" rx="1.5"/><rect x="66" y="10" width="3" height="16" rx="1.5"/>
+              </g>
+              <g fill="#5a5a5e">
+                <rect x="72" y="14" width="3" height="8" rx="1.5"/><rect x="78" y="7" width="3" height="22" rx="1.5"/><rect x="84" y="11" width="3" height="14" rx="1.5"/><rect x="90" y="3" width="3" height="30" rx="1.5"/><rect x="96" y="9" width="3" height="18" rx="1.5"/><rect x="102" y="13" width="3" height="10" rx="1.5"/><rect x="108" y="6" width="3" height="24" rx="1.5"/><rect x="114" y="11" width="3" height="14" rx="1.5"/><rect x="120" y="15" width="3" height="6" rx="1.5"/><rect x="126" y="8" width="3" height="20" rx="1.5"/><rect x="132" y="12" width="3" height="12" rx="1.5"/><rect x="138" y="4" width="3" height="28" rx="1.5"/><rect x="144" y="10" width="3" height="16" rx="1.5"/><rect x="150" y="14" width="3" height="8" rx="1.5"/><rect x="156" y="7" width="3" height="22" rx="1.5"/><rect x="162" y="12" width="3" height="12" rx="1.5"/><rect x="168" y="15" width="3" height="6" rx="1.5"/><rect x="174" y="9" width="3" height="18" rx="1.5"/><rect x="180" y="13" width="3" height="10" rx="1.5"/><rect x="186" y="16" width="3" height="4" rx="1.5"/><rect x="192" y="15" width="3" height="6" rx="1.5"/>
+              </g>
+            </svg>
+            <div class="dur">0:07</div>
+          </div>
+          <div class="tr">This edge rubs on the seal. Leave 2 mm.</div>
+        </div>
+        <div class="note">
+          <div class="nh"><span class="pin">2</span><span>Pinned to point 2</span><span class="sp"></span><span>Text</span></div>
+          <div class="tr" style="margin-top:2px">Check clearance to the rail before printing.</div>
+        </div>
+        <div class="mic">
+          <div class="micb"><svg class="ic"><use href="#i-mic"/></svg></div>
+          <div class="miccap">Hold to dictate. Tap the model first to pin the note to a point.</div>
+        </div>
+      </div>
+    </div>
+    <div class="home"></div>
+  </div></div>
+  <ul class="notes">
+    <li>Pins are numbered on the model surface and use the same number in the note list.</li>
+    <li>A voice note stores the audio, its duration and the transcript. The waveform strip doubles as the playback position.</li>
+    <li>A text-only note uses the same pin model and has no player.</li>
+    <li>Hold-to-talk dictates in place. No separate recording screen is opened.</li>
+  </ul>
+</div>
+
+<!-- ============ SCREEN 5 ============ -->
+<div class="col">
+  <div class="cap"><span>5</span>Capture (live scanning)</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span>
+      <svg width="66" height="14" viewBox="0 0 66 14"><g fill="#fff"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/></g><path d="M25 5a9 9 0 0114 0M27.5 8a5.5 5.5 0 019 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="32" cy="11.5" r="1.8" fill="#fff"/><rect x="45" y="1" width="20" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="46.5" y="2.5" width="14" height="9" rx="2" fill="#fff"/></svg>
+    </div>
+    <div class="cam">
+      <svg class="sil" viewBox="0 0 390 844">
+        <g opacity=".16" transform="translate(52,242)">
+          <polygon points="60,290 260,230 350,275 150,335" fill="#9a9aa0"/>
+          <polygon points="150,335 350,275 350,345 150,405" fill="#6a6a70"/>
+          <polygon points="60,290 150,335 150,405 60,360" fill="#4a4a50"/>
+        </g>
+        
+      </svg>
+    </div>
+    <div class="ctop"><div class="nbtn">Cancel</div></div>
+    <div class="chips">
+      <div class="chip">62 shots</div>
+      <div class="chip"><span class="dot"></span>Tracking: normal</div>
+      <div class="chip">Pass 1 of 3</div>
+    </div>
+    <div class="banner"><svg class="ic"><use href="#i-warn"/></svg>Too dark. Turn on more light.</div>
+    <div class="dial">Apple capture dial (system UI)</div>
+    <div class="ccard">
+      <div class="ring">
+        <div class="rc">
+          <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#3a3a3c" stroke-width="7"/><circle cx="32" cy="32" r="27" fill="none" stroke="#30D158" stroke-width="7" stroke-linecap="round" stroke-dasharray="115.4 169.6"/></svg>
+          <b>68%</b>
+        </div>
+        <span>Coverage (estimate)</span>
+      </div>
+      <div class="ck">
+        <div class="d"><svg class="ic"><use href="#i-check"/></svg><span style="color:#fff">Low orbit - done</span></div>
+        <div class="p"><svg class="ic"><use href="#i-half"/></svg><span>High orbit - in progress</span></div>
+        <div class="n"><svg class="ic"><use href="#i-ring"/></svg><span>Top - not started</span></div>
+      </div>
+      <div class="cbtn">
+        <div class="btn pri">Finish</div>
+        <div class="btn txt">Preview</div>
+      </div>
+    </div>
+    <div class="home"></div>
+  </div></div>
+
+  <div class="inset">
+    <div class="it">Inset: post-capture review card</div>
+    <div class="ib">
+      <div class="pc">
+        <svg viewBox="0 0 110 92" width="110" height="92">
+          <g fill="#30D158">
+            <circle cx="30" cy="62" r="1.3"/><circle cx="38" cy="58" r="1.3"/><circle cx="46" cy="55" r="1.3"/><circle cx="54" cy="52" r="1.3"/><circle cx="62" cy="49" r="1.3"/><circle cx="70" cy="46" r="1.3"/><circle cx="78" cy="43" r="1.3"/>
+            <circle cx="34" cy="68" r="1.3"/><circle cx="42" cy="64" r="1.3"/><circle cx="50" cy="61" r="1.3"/><circle cx="58" cy="58" r="1.3"/><circle cx="66" cy="55" r="1.3"/><circle cx="74" cy="52" r="1.3"/><circle cx="82" cy="49" r="1.3"/>
+            <circle cx="28" cy="52" r="1.3"/><circle cx="36" cy="48" r="1.3"/><circle cx="44" cy="45" r="1.3"/><circle cx="52" cy="42" r="1.3"/><circle cx="60" cy="39" r="1.3"/><circle cx="68" cy="36" r="1.3"/><circle cx="76" cy="33" r="1.3"/>
+            <circle cx="30" cy="46" r="1.3"/><circle cx="40" cy="40" r="1.3"/><circle cx="50" cy="34" r="1.3"/><circle cx="60" cy="30" r="1.3"/><circle cx="72" cy="26" r="1.3"/>
+            <circle cx="82" cy="56" r="1.3"/><circle cx="84" cy="64" r="1.3"/><circle cx="86" cy="42" r="1.3"/><circle cx="90" cy="50" r="1.3"/><circle cx="92" cy="60" r="1.3"/><circle cx="34" cy="74" r="1.3"/><circle cx="44" cy="70" r="1.3"/><circle cx="56" cy="66" r="1.3"/><circle cx="68" cy="62" r="1.3"/><circle cx="80" cy="58" r="1.3"/>
+          </g>
+          <g fill="#636366"><circle cx="60" cy="22" r="1.3"/><circle cx="72" cy="20" r="1.3"/><circle cx="48" cy="26" r="1.3"/><circle cx="84" cy="30" r="1.3"/></g>
+        </svg>
+      </div>
+      <div>
+        <div class="tx">Likely good. Top may be incomplete.</div>
+        <div class="sb">Point cloud preview, 62 shots</div>
+      </div>
+    </div>
+    <div class="bt"><div class="btn sec">Add shots</div><div class="btn pri">Reconstruct</div></div>
+  </div>
+
+  <ul class="notes">
+    <li>The centre of the screen belongs to Apple's capture dial. Our UI uses only the top and bottom edges.</li>
+    <li>Top: Cancel, then passive chips for shot count, tracking state and pass number. The warning banner appears under the chips and only while it applies.</li>
+    <li>Bottom card: coverage ring labelled as an estimate, a three-line orbit checklist, Finish as the primary action, Preview as the secondary.</li>
+    <li>The review card after capture states a likely result and offers Add shots before Reconstruct.</li>
+  </ul>
+</div>
+
+</div>
+</body>
+</html>

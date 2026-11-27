@@ -44,6 +44,14 @@ private final class CaptureModel {
     var shots = 0
     var userCompletedPass = false
     var feedback: Set<ObjectCaptureSession.Feedback> = []
+    // Debug panel values (prototype: show everything the session reports).
+    var tracking: ObjectCaptureSession.Tracking = .notAvailable
+    var isPaused = false
+    var canRequestImageCapture = false
+    var maxImages = 0
+    var imageFiles = 0
+    var startedAt = Date()
+    var capturingSince: Date?
     private(set) var session: ObjectCaptureSession?
     private var tasks: [Task<Void, Never>] = []
 
@@ -55,6 +63,9 @@ private final class CaptureModel {
         configuration.checkpointDirectory = scan.checkpointFolder
         session.start(imagesDirectory: scan.imagesFolder, configuration: configuration)
         state = session.state
+        startedAt = .now
+        maxImages = session.maximumNumberOfInputImages
+        let imagesFolder = scan.imagesFolder
 
         // ObjectCaptureSession is not Observable, and on device its stateUpdates
         // stream did not deliver .ready (session.state read ready while the
@@ -62,7 +73,21 @@ private final class CaptureModel {
         tasks.append(Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                if self.state != session.state { self.state = session.state; print("[capture] state=\(session.state)") }
+                if self.state != session.state {
+                    self.state = session.state
+                    if session.state == .capturing, self.capturingSince == nil { self.capturingSince = .now }
+                    print("[capture] state=\(session.state)")
+                }
+                if self.tracking != session.cameraTracking { self.tracking = session.cameraTracking }
+                if self.isPaused != session.isPaused { self.isPaused = session.isPaused }
+                if self.canRequestImageCapture != session.canRequestImageCapture {
+                    self.canRequestImageCapture = session.canRequestImageCapture
+                }
+                if self.maxImages != session.maximumNumberOfInputImages {
+                    self.maxImages = session.maximumNumberOfInputImages
+                }
+                let files = (try? FileManager.default.contentsOfDirectory(atPath: imagesFolder.path).count) ?? 0
+                if self.imageFiles != files { self.imageFiles = files }
                 if self.shots != session.numberOfShotsTaken { self.shots = session.numberOfShotsTaken }
                 if self.userCompletedPass != session.userCompletedScanPass {
                     self.userCompletedPass = session.userCompletedScanPass
@@ -122,6 +147,8 @@ private struct CaptureSessionView: View {
             }
             .padding()
             .foregroundStyle(.white)
+            CaptureInfoCard(model: model, mode: scan.mode)
+                .padding(.horizontal)
             Spacer()
             controls
                 .padding(.bottom, 32)
@@ -173,6 +200,205 @@ private struct CaptureSessionView: View {
             .padding()
         @unknown default:
             EmptyView()
+        }
+    }
+}
+/// One card at the top of the capture screen. Tap flips it between the
+/// instructions (front, shown first) and a short stats view (back).
+/// Warnings show on both sides.
+private struct CaptureInfoCard: View {
+    let model: CaptureModel
+    let mode: ScanMode
+    @State private var showStats = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            CaptureGuidance(model: model, mode: mode)
+                .opacity(showStats ? 0 : 1)
+            CaptureDebugPanel(model: model, mode: mode)
+                .opacity(showStats ? 1 : 0)
+                .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+        }
+        .rotation3DEffect(.degrees(showStats ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .onTapGesture { showStats.toggle() }
+        .animation(.easeInOut(duration: 0.35), value: showStats)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(showStats ? "Shows instructions" : "Shows capture stats")
+    }
+}
+
+/// Back of the info card: warnings, then four live stats.
+private struct CaptureDebugPanel: View {
+    let model: CaptureModel
+    let mode: ScanMode
+
+    var body: some View {
+        let problems = CaptureGuidance.lines(model: model, mode: mode).filter(\.isProblem)
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(problems, id: \.text) { line in
+                    Text(line.text)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.yellow)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    row("state", Self.text(model.state))
+                    row("tracking", Self.text(model.tracking))
+                    row("shots", "\(model.shots) / \(model.maxImages)")
+                    row("capturing for", model.capturingSince.map { Self.seconds(context.date.timeIntervalSince($0)) } ?? "-")
+                }
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(.white)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Text(k).foregroundStyle(.white.opacity(0.7)).frame(width: 130, alignment: .leading)
+            Text(v)
+        }
+    }
+
+    static func seconds(_ t: TimeInterval) -> String { String(format: "%.0f s", max(t, 0)) }
+
+    static func text(_ s: ObjectCaptureSession.CaptureState) -> String {
+        switch s {
+        case .initializing: "initializing"
+        case .ready: "ready"
+        case .detecting: "detecting"
+        case .capturing: "capturing"
+        case .finishing: "finishing"
+        case .completed: "completed"
+        case .failed(let e): "failed: \(e.localizedDescription)"
+        @unknown default: "unknown"
+        }
+    }
+
+    static func text(_ t: ObjectCaptureSession.Tracking) -> String {
+        switch t {
+        case .notAvailable: "not available"
+        case .normal: "normal"
+        case .limited(let r):
+            switch r {
+            case .initializing: "limited: initializing"
+            case .relocalizing: "limited: relocalizing"
+            case .excessiveMotion: "limited: excessive motion"
+            case .insufficientFeatures: "limited: insufficient features"
+            @unknown default: "limited: other"
+            }
+        @unknown default: "unknown"
+        }
+    }
+
+    static func text(_ f: ObjectCaptureSession.Feedback) -> String {
+        switch f {
+        case .objectTooClose: "too close"
+        case .objectTooFar: "too far"
+        case .movingTooFast: "moving too fast"
+        case .environmentLowLight: "low light"
+        case .environmentTooDark: "too dark"
+        case .outOfFieldOfView: "out of view"
+        case .objectNotFlippable: "not flippable"
+        case .overCapturing: "over-capturing"
+        case .objectNotDetected: "object not detected"
+        @unknown default: "other"
+        }
+    }
+}
+/// Front of the info card: what to do with the iPhone now.
+/// Problems (feedback, tracking) take priority over the normal next step.
+private struct CaptureGuidance: View {
+    let model: CaptureModel
+    let mode: ScanMode
+
+    var body: some View {
+        let lines = Self.lines(model: model, mode: mode)
+        VStack(spacing: 6) {
+            ForEach(lines, id: \.text) { line in
+                Text(line.text)
+                    .font(line.isProblem ? .title3.weight(.semibold) : .body.weight(.medium))
+                    .foregroundStyle(line.isProblem ? .yellow : .white)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity)
+        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        .animation(.easeInOut(duration: 0.2), value: lines.map(\.text))
+    }
+
+    struct Line { let text: String; let isProblem: Bool }
+
+    static func lines(model: CaptureModel, mode: ScanMode) -> [Line] {
+        var out: [Line] = []
+        if case .limited(let reason) = model.tracking {
+            let t: String = switch reason {
+            case .initializing: "Starting tracking. Move the iPhone slowly side to side."
+            case .relocalizing: "Tracking lost. Point back at an area you already scanned."
+            case .excessiveMotion: "Hold the iPhone steadier."
+            case .insufficientFeatures: "Not enough detail. Aim at a surface with texture or edges."
+            @unknown default: "Tracking limited. Move slowly."
+            }
+            out.append(Line(text: t, isProblem: true))
+        }
+        let order: [ObjectCaptureSession.Feedback] = [
+            .environmentTooDark, .environmentLowLight, .movingTooFast, .outOfFieldOfView,
+            .objectNotDetected, .objectTooClose, .objectTooFar, .overCapturing, .objectNotFlippable,
+        ]
+        for f in order where model.feedback.contains(f) {
+            out.append(Line(text: text(f, mode: mode), isProblem: true))
+        }
+        out.append(Line(text: step(model: model, mode: mode), isProblem: false))
+        return out
+    }
+
+    static func text(_ f: ObjectCaptureSession.Feedback, mode: ScanMode) -> String {
+        let subject = mode == .object ? "the object" : "the surface"
+        return switch f {
+        case .environmentTooDark: "Too dark to capture. Turn on more light."
+        case .environmentLowLight: "Low light. Add light for sharper shots."
+        case .movingTooFast: "Moving too fast. Slow down."
+        case .outOfFieldOfView: "Point the camera back at \(subject)."
+        case .objectNotDetected: "No object found. Centre it in the frame."
+        case .objectTooClose: "Too close. Move the iPhone back."
+        case .objectTooFar: "Too far. Move the iPhone closer."
+        case .overCapturing: "Enough shots from here. Move to a new angle."
+        case .objectNotFlippable: "This object cannot be flipped. Keep it in place."
+        @unknown default: "Adjust position."
+        }
+    }
+
+    static func step(model: CaptureModel, mode: ScanMode) -> String {
+        switch model.state {
+        case .initializing:
+            return "Starting camera."
+        case .ready:
+            return mode == .object
+                ? "Aim the dot at the object, then tap Continue."
+                : "Aim at the surface, then tap Start Capture."
+        case .detecting:
+            return "Drag the box edges to fit the object, then tap Start Capture."
+        case .capturing:
+            if model.userCompletedPass {
+                return "Pass complete. Tap Finish, or New Pass for another height."
+            }
+            return mode == .object
+                ? "Walk slowly around the object. Shots are taken automatically (\(model.shots) so far)."
+                : "Sweep slowly across the surface and around the part. Shots are taken automatically (\(model.shots) so far)."
+        case .finishing, .completed:
+            return "Saving shots."
+        case .failed:
+            return "Capture failed. Tap Close."
+        @unknown default:
+            return ""
         }
     }
 }

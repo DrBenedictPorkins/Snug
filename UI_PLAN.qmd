@@ -1,0 +1,223 @@
+---
+title: "Snug UI rework plan (Option B: Project gallery)"
+date: 2026-11-27
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+Status: proposal. Nothing here is built. Items marked **Decision** need an answer before the phase that uses them starts.
+
+Mockup: `docs/ui-mockups/option-b.html`. API facts below come from Apple's documentation pages fetched on 2026-11-27.
+
+## 1. What changes for the person using it
+
+| Area | Now | After |
+|---|---|---|
+| Home | Flat list of timestamps | Projects, each a row of scan cards with thumbnail, name, size, mode, quality dot |
+| Identity | Folder timestamp | Name, project, tags, thumbnail |
+| Management | Swipe to delete | Multi-select: move to project, export, tag, delete |
+| Scan detail | Details list, then separate viewer and export screens | Full-screen viewer with a bottom sheet: Size, Measurements, Notes, AI, Export |
+| Numbers | Manual two-point measure only | Width, depth, height, volume, surface area computed when reconstruction ends |
+| Capture | Debug card and Apple's dial | Status chips, warnings, a progress checklist, a review step before reconstruction |
+| Quality | None | Verdict (Good / Check / Poor) with the reasons listed |
+| Notes | None | Typed or dictated notes, optionally pinned to a point on the model |
+| AI | None | On request: description, key dimensions, fit notes, likely scan problems |
+
+## 2. Data model
+
+The scan folder stays the source of truth (current rule in `Scan.swift`).
+
+Decided 2026-11-27: one `scan.json` per scan folder.
+
+```json
+{
+  "name": "Door top edge",
+  "project": "Garage door hook",
+  "tags": ["garage"],
+  "size_mm": [142.3, 60.1, 38.4],
+  "volume_cm3": 214.0,
+  "surface_cm2": 318.0,
+  "triangles": 49870,
+  "capture": { "shots": 86, "passes": 2, "warnings": {"movingTooFast": 4} },
+  "reconstruction": { "shotsUsed": 84, "skipped": 2, "stitchingIncomplete": false, "sparsePoints": 41200 },
+  "quality": { "verdict": "good", "reasons": [] }
+}
+```
+
+Other new files in the folder: `thumbnail.png`, `notes.json`, `analysis.json`.
+
+- Folder name stays `<timestamp>_<mode>`. Renaming a scan edits `scan.json` only.
+- Scans without `scan.json` (all existing ones) load with the timestamp as the name and appear under Unfiled.
+- **Decision 1 (decided):** `scan.json` per scan folder.
+- **Decision 2 (decided):** a project is a name string in `scan.json`. No folder level on disk.
+
+## 3. What Apple's API gives us
+
+### Not available
+
+- No coverage, completeness or quality value of any kind.
+- The capture dial's fill is not readable. Only `userCompletedScanPass` (one Bool).
+- The live point cloud is view-only (`ObjectCapturePointCloudView`); no data access.
+- Apple's dial, bounding box and coaching overlay cannot be restyled or hidden.
+- On-device reconstruction detail is `.reduced` only.
+
+### Available and unused today
+
+| Item | Use |
+|---|---|
+| `isAutoCaptureEnabled`, `requestImageCapture()` | Manual shutter mode |
+| `pause()` / `resume()` | Pause button |
+| `resetDetection()` | Redo the bounding box |
+| `beginNewScanPassAfterFlip()` | Flip pass for rigid objects |
+| `isOverCaptureEnabled` | Shoot past the device cap for Mac reconstruction |
+| `ObjectCapturePointCloudView` + `showShotLocations` | Review step |
+| Async update streams (`stateUpdates`, etc.) | Replace the 250 ms poll. Note: the code comment in `CaptureFlowView.swift` records that `stateUpdates` did not deliver `.ready` on device, so this needs a device test before switching |
+| `PhotogrammetrySample(contentsOf:)` (iOS 18) | Camera pose and pass ID of every saved shot |
+| `.bounds`, `.poses`, `.pointCloud` requests | Size and quality inputs after reconstruction |
+| `stitchingIncomplete`, `skippedSample`, `invalidSample` outputs | Quality inputs |
+| `requestProgressInfo` | Stage name and time remaining during reconstruction |
+| `featureSensitivity = .high` | Option for low-texture objects |
+
+### Unconfirmed, needs a device test
+
+- Whether `userCompletedScanPass` ever becomes true in area mode.
+- What `ObjectCaptureView(session:cameraFeedOverlay:)` does with the overlay.
+- In which session states `ObjectCapturePointCloudView` can be shown.
+
+## 4. Capture screen
+
+Layout: Apple's UI keeps the centre. Our UI is a top strip and a bottom card.
+
+- Top: Cancel; chips for shots, tracking, pass.
+- Under the chips: one warning line when the session reports one.
+- Bottom card: progress indicator, checklist, Finish, Preview.
+- Extra controls in a "more" menu: manual shutter, pause, redo box, flip pass, haptics.
+
+### The progress indicator
+
+Every value is our estimate and is labelled so.
+
+Object mode inputs:
+
+1. Passes completed (`userCompletedScanPass`), target three (Apple's recommendation).
+2. Camera-pose spread: read each saved shot's camera transform, bin the directions around the bounding box into sectors by azimuth and elevation, count the sectors that have a shot. This is what makes "top not covered" or "back is sparse" possible.
+3. Shot count against the device cap.
+4. Warnings seen (too dark, too fast).
+
+Area mode has no dial and no confirmed pass signal. Inputs there: shot count, pose spread across the scanned surface, warnings.
+
+- **Decision 3:** show a percentage ring (as in the B mockup) or a three-zone gauge (too few / enough / diminishing returns). The percentage is derived from sector counts and passes; it is not a measure of reconstruction quality.
+- Thresholds for "enough" are unknown. Proposal: start with Apple's three-pass guidance, record the inputs for every scan in `scan.json`, and tune from real scans.
+
+### Review step (new, before reconstruction)
+
+- Apple's point cloud view with shot locations.
+- Checklist: shots, passes, sectors missing, warnings count.
+- One-line verdict.
+- Buttons: Add shots, Reconstruct, Discard.
+
+## 5. After reconstruction
+
+Computed once and written to `scan.json`:
+
+- Size from `.bounds` (or mesh extents), volume, surface area, triangle count.
+- Shots used versus taken (`.poses`), skipped and invalid shots, `stitchingIncomplete`, sparse point count.
+- Thumbnail rendered from the model.
+- Verdict rule (proposal): Poor if `stitchingIncomplete` or under half the shots used; Check if any sector group is empty or more than 10% of shots were skipped; otherwise Good. Reasons are always listed. Thresholds are placeholders to tune.
+
+Volume is only meaningful for a closed mesh. Area scans and open-bottomed scans get size and surface area, not volume.
+
+## 6. Viewer with sheet
+
+- Full-screen model; bounding box with three dimension labels; existing two-point measure kept.
+- Sheet tabs: Size, Measurements, Notes, AI, Export.
+- Unit toggle mm / in.
+- Existing `ExportView` and measurement logic move into tabs; their behaviour does not change.
+
+## 7. Notes and voice
+
+- Notes list per scan: typed or dictated.
+- Dictation: hold the microphone; Apple's Speech framework transcribes on the iPhone. Needs microphone and speech-recognition permission prompts.
+- A measurement label can be dictated.
+- Pin: tap the model, then dictate; the note stores the point.
+- **Decision 4 (decided):** transcript only. Speech is transcribed on the iPhone; no audio is stored and none leaves the phone.
+- Later, not in the first pass: voice commands.
+
+## 8. AI analysis
+
+### What it is
+
+A button on a scan. It sends a description of the scan to a language model and shows the reply as a card: what the object is, its key dimensions, notes relevant to designing a part that fits, and likely problems with the scan.
+
+### What gets sent
+
+A language model does not read a mesh file usefully. A 12,000-triangle ASCII STL is about 3 MB of text, which is too large and carries no structure the model can use. The plan is to do the geometry on the iPhone and send the results:
+
+1. **Rendered views**: six orthographic images (top, bottom, front, back, left, right) and one perspective image, each with a scale bar.
+2. **Computed facts** as JSON: size, volume, surface area, the person's measurements with labels, quality data from section 5.
+3. **Detected features** (new on-device code): large flat faces with their dimensions, circular holes with diameter and position, and a few cross-section outlines.
+4. **Notes** the person wrote, and the scan mode.
+
+Item 3 is the largest piece of new work and decides how good the answers are. Without it the model can only describe what the images show and repeat the numbers it was given.
+
+### What comes back
+
+Structured reply, stored in `analysis.json`:
+
+- Shape description.
+- Key dimensions table, each with a confidence and where it came from (computed, measured, or read from an image).
+- Fit notes (clearance holes, mating faces).
+- Possible scan problems (uncaptured underside, sparse side).
+- Follow-up questions by text or voice, with the same context.
+
+Numbers in the reply are checked against the computed facts before display. A dimension the model states that is not in the sent data is shown as "estimated from image".
+
+### How it connects
+
+| Option | How | Trade-off |
+|---|---|---|
+| A. Key in the app | The person pastes an API key in Settings; stored in the iOS Keychain; the app calls the provider directly | Simplest. Fine for a personal build. Not acceptable for an App Store release with a shared key |
+| B. Relay server | The app calls a small server of ours, which holds the key | Needed for a public release. A server to run |
+| C. No in-app AI | Export an "analysis bundle" (images + JSON); analysis is run on the Mac | No key and no network in the app. Not immediate on the phone |
+
+- **Decision 5 (deferred):** provider and model.
+- **Decision 6 (deferred):** connection option A, B or C.
+- Client shape (proposal, not decided): one client that speaks the OpenAI chat-completions format, with base URL, key and model as settings. Other providers are reached through their OpenAI-compatible endpoints. A provider-specific adapter is added only if its compatible endpoint lacks image input or structured output; that has not been checked per provider.
+- Nothing is sent until the button is tapped. The card states what was sent.
+
+## 9. Mac reconstruction
+
+Stays a command-line utility. No companion app, no watch folder, no network link to the phone.
+
+- Tool: `snug-recon`, already in `MacTool/`. Reconstructs at `full` or `raw` detail; the phone is limited to `reduced`.
+- Workflow, unchanged:
+  1. Phone: Export, share the images zip to the Mac.
+  2. Mac: `snug-recon <scan>_Images.zip --detail full --out <dir>`.
+  3. Output: `model_<detail>.usdz` (metres), `model_<detail>_mm.stl` (millimetres), bounding box printed.
+- The Mac result is not sent back to the phone.
+- App-side requirement: the gallery's multi-select Export must still produce the images zip the tool reads. Nothing else in this plan changes the tool.
+
+## 10. Build order
+
+| Phase | Content | Depends on |
+|---|---|---|
+| 1 | `scan.json`, names, projects, tags; gallery; multi-select | Decided |
+| 2 | Post-reconstruction size, quality data, thumbnail, verdict | Phase 1 |
+| 3 | Viewer with sheet (Size, Measurements, Export) | Phase 2 |
+| 4 | Capture screen: chips, warnings, progress, extra controls, review step | Decision 3; device tests in section 3 |
+| 5 | Notes, dictation, pins | Phase 3 |
+| 6 | Feature detection, AI analysis | Phase 2; Decisions 5, 6 |
+
+Phases 1 to 3 and phase 4 touch different files and can be built by separate agents at the same time. Each phase ends with tests for its pure logic (store, verdict rule, sector binning, geometry) and a device check, since capture cannot run in the simulator.
+
+## 11. Open decisions
+
+Decided: 1 (`scan.json` per folder), 2 (project is a name), 4 (transcript only).
+
+Open:
+
+3. Capture progress: percentage ring or three-zone gauge? Blocks phase 4.
+5. AI provider and model. Deferred; blocks phase 6.
+6. AI connection: key in app, relay server, or Mac-side only. Deferred; blocks phase 6.

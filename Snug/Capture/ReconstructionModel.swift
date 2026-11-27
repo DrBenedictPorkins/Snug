@@ -22,7 +22,9 @@ final class ReconstructionModel {
     private var session: PhotogrammetrySession?
     private var runTask: Task<Void, Never>?
 
-    func start(scan: Scan) {
+    /// - Parameter keepSurroundings: false masks out everything but the object
+    ///   (PhotogrammetrySession default); true keeps the surface and surroundings.
+    func start(scan: Scan, keepSurroundings: Bool) {
         guard phase == .idle || phase == .cancelled || isFailed else { return }
         phase = .running
         fraction = 0
@@ -37,6 +39,7 @@ final class ReconstructionModel {
             do {
                 var configuration = PhotogrammetrySession.Configuration()
                 configuration.checkpointDirectory = checkpoint
+                configuration.isObjectMaskingEnabled = !keepSurroundings
                 let session = try PhotogrammetrySession(input: images, configuration: configuration)
                 self?.session = session
                 try session.process(requests: [.modelFile(url: output, detail: .reduced)])
