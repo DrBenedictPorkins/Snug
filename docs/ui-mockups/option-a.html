@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snug Option A: Library list</title>
+<style>
+:root{
+  --accent:#0A84FF;
+  --bg:#000;
+  --grouped:#1c1c1e;
+  --fill:#2c2c2e;
+  --fill2:#3a3a3c;
+  --sep:rgba(84,84,88,.55);
+  --label:#fff;
+  --sec:rgba(235,235,245,.6);
+  --ter:rgba(235,235,245,.32);
+  --green:#30d158;
+  --amber:#ffd60a;
+  --red:#ff453a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0c0c0e;color:#e5e5ea;font-family:var(--font);-webkit-font-smoothing:antialiased}
+.page{padding:40px 40px 64px;max-width:2400px;margin:0 auto}
+.page h1{font-size:30px;font-weight:700;letter-spacing:-.01em;color:#fff}
+.page .lede{margin-top:8px;font-size:15px;color:#98989f;max-width:760px;line-height:1.45}
+.row5{display:flex;flex-wrap:wrap;gap:56px 44px;margin-top:40px;align-items:flex-start}
+.fig{width:390px;flex:none}
+.fig.wide{width:auto;display:block}
+.cap{font-size:15px;font-weight:600;color:#fff;margin-bottom:12px;letter-spacing:.01em}
+.cap span{color:#8e8e93;font-weight:500;margin-right:8px}
+.notes{margin-top:18px;padding-left:18px;font-size:14px;line-height:1.45;color:#a1a1a6;width:390px}
+.notes li{margin-bottom:6px}
+.f4{display:flex;gap:18px;align-items:flex-start}
+
+/* phone */
+.phone{width:390px;height:844px;border-radius:58px;border:8px solid #16161a;background:#000;position:relative;overflow:hidden;
+  box-shadow:0 0 0 2px #3b3b40,0 0 0 3px #0b0b0d,0 28px 60px rgba(0,0,0,.65)}
+.app{position:absolute;inset:0;background:#000;color:var(--label);display:flex;flex-direction:column;font-size:17px;line-height:1.3;overflow:hidden}
+.island{position:absolute;top:11px;left:50%;width:118px;height:33px;margin-left:-59px;background:#000;border-radius:17px;z-index:5}
+.hi{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#fff;opacity:.92;z-index:6}
+.sb{height:54px;flex:none;display:flex;justify-content:space-between;align-items:flex-start;padding:19px 30px 0 38px;font-weight:600;font-size:17px;position:relative;z-index:4}
+.sb svg{margin-top:4px}
+svg.icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:22px;height:22px;flex:none}
+
+.nav{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:var(--accent);position:relative}
+.nav .b{display:flex;align-items:center;gap:2px;min-width:44px;height:44px;font-size:17px;padding-right:8px}
+.nav .t{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:600;font-size:17px;pointer-events:none}
+.nav .r{min-width:44px;height:44px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:17px}
+
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;background:var(--fill);font-size:12px;color:var(--sec);white-space:nowrap}
+.dotq{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.dotq i{width:8px;height:8px;border-radius:50%;display:block}
+.g{color:var(--green)}.g i{background:var(--green)}
+.a{color:var(--amber)}.a i{background:var(--amber)}
+.r{}
+.rd{color:var(--red)}.rd i{background:var(--red)}
+.nm{color:var(--sec)}.nm i{background:var(--ter)}
+
+/* screen 1 */
+.s1 .lt{font-size:34px;font-weight:700;letter-spacing:.01em;padding:4px 16px 8px;height:50px}
+.search{margin:0 16px 10px;height:36px;border-radius:10px;background:rgba(118,118,128,.24);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--sec);font-size:17px}
+.chips{display:flex;gap:8px;padding:0 16px 10px;flex:none}
+.fc{height:32px;padding:0 14px;border-radius:16px;background:var(--fill);color:var(--sec);font-size:15px;display:flex;align-items:center}
+.fc.on{background:var(--accent);color:#fff;font-weight:600}
+.list{flex:1;min-height:0;border-top:.5px solid var(--sep);overflow:hidden}
+.item{width:374px;overflow:hidden;border-bottom:.5px solid var(--sep)}
+.item .in{display:flex;width:560px}
+.item.sw .in{transform:translateX(-186px)}
+.rc{width:374px;flex:none;display:flex;gap:12px;padding:12px 16px;background:#000}
+.th{width:56px;height:56px;flex:none;border-radius:12px;background:linear-gradient(#303034,#222225)}
+.rt{min-width:0;flex:1}
+.rt .n{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:22px}
+.rt .m{font-size:13px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px}
+.rt .m.warn{color:var(--amber)}
+.rt .tg{display:flex;align-items:center;gap:6px;margin-top:5px;min-height:22px}
+.rt .tg .sp{flex:1}
+.rt .tg.big{min-height:44px;margin-top:2px}
+.btn-s{height:34px;padding:0 14px;border-radius:17px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center}
+.acts{width:186px;flex:none;display:flex}
+.acts div{width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#fff;font-weight:500}
+.acts .x1{background:var(--accent)}.acts .x2{background:#ff9f0a}.acts .x3{background:var(--red)}
+.newbar{flex:none;padding:10px 16px 34px;background:linear-gradient(rgba(0,0,0,0),#000 30%)}
+.newbtn{height:52px;border-radius:14px;background:var(--accent);display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600}
+
+/* screen 2 */
+.ttl{display:flex;align-items:center;gap:6px;padding:2px 16px 6px;height:44px}
+.ttl h2{font-size:28px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.pen{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.prev{margin:0 16px 10px;height:196px;border-radius:16px;background:radial-gradient(120% 100% at 50% 20%,#25272c,#121316);position:relative;overflow:hidden;flex:none}
+.prev .hint{position:absolute;left:12px;bottom:8px;font-size:12px;color:var(--ter)}
+.seg{display:flex;margin:0 16px 12px;height:36px;border-radius:9px;background:rgba(118,118,128,.24);padding:2px;flex:none}
+.seg div{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;border-radius:7px;color:#fff}
+.seg div.on{background:#636366;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.card{background:var(--grouped);border-radius:14px;margin:0 16px 10px;padding:12px 14px;flex:none}
+.card .hd{display:flex;align-items:center;justify-content:space-between;height:22px;margin-bottom:8px}
+.card .hd b{font-size:17px;font-weight:600}
+.card .hd small{font-size:13px;color:var(--sec)}
+.gr2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.gr3{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:8px 12px}
+.k{font-size:13px;color:var(--sec);line-height:16px}
+.v{font-size:17px;line-height:20px;font-variant-numeric:tabular-nums}
+.vd{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:rgba(48,209,88,.16);color:var(--green);font-size:13px;font-weight:600}
+.tags{display:flex;align-items:center;gap:8px;margin:0 16px 12px;height:44px;flex:none}
+.tags .lb{font-size:17px;margin-right:4px}
+.tags .chip{height:28px;font-size:14px;padding:0 12px;border-radius:14px;color:#fff}
+.tags .chip.add{color:var(--accent)}
+.bt2{display:flex;gap:10px;margin:0 16px;flex:none}
+.bt2 div{flex:1;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.pri{background:var(--accent);color:#fff}
+.sec{background:var(--fill);color:var(--accent)}
+.des{background:var(--fill);color:var(--red)}
+
+/* screen 3 */
+.n3{flex:1;min-height:0;overflow:hidden;padding:0 16px}
+.nt{background:var(--grouped);border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.nt .ts{display:flex;justify-content:space-between;font-size:12px;color:var(--sec);margin-bottom:4px;line-height:16px}
+.nt .tx{font-size:15px;line-height:20px}
+.vn{display:flex;align-items:center;gap:10px;margin:6px 0 6px}
+.pl{width:36px;height:36px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.wave{display:flex;align-items:center;gap:2px;height:32px;flex:1;overflow:hidden}
+.wave span{width:3px;border-radius:2px;background:var(--accent);opacity:.9;flex:none}
+.wave span.p{background:var(--ter)}
+.dur{font-size:13px;color:var(--sec);font-variant-numeric:tabular-nums}
+.tr{font-size:15px;line-height:20px;color:#fff;border-top:.5px solid var(--sep);padding-top:6px}
+.tr em{font-style:normal;font-size:12px;color:var(--sec);display:block;line-height:16px}
+.sh{font-size:13px;color:var(--sec);text-transform:uppercase;letter-spacing:.04em;margin:8px 4px 6px;line-height:16px}
+.ms{display:flex;align-items:center;gap:12px}
+.ms .ico{width:32px;height:32px;border-radius:8px;background:rgba(10,132,255,.18);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.ms .mv{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:22px}
+.ms .ml{font-size:13px;color:var(--sec);display:flex;align-items:center;gap:4px;line-height:18px}
+.rec{margin:0 16px 8px;background:var(--grouped);border-radius:14px;padding:10px 14px;border:1px solid rgba(255,69,58,.5);flex:none;position:relative}
+.rec .tag{position:absolute;top:-9px;left:12px;background:#000;font-size:11px;color:var(--sec);padding:0 6px;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+.rec .top{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;line-height:20px}
+.rec .top i{width:10px;height:10px;border-radius:50%;background:var(--red);display:block}
+.rec .top .dur{margin-left:auto}
+.rec .wave span{background:var(--red)}
+.rec .live{font-size:15px;line-height:20px;color:var(--sec)}
+.rec .live b{color:#fff;font-weight:400}
+.inp{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px 34px;border-top:.5px solid var(--sep);background:rgba(28,28,30,.9)}
+.inp .tf{flex:1;height:44px;border-radius:22px;background:var(--fill);display:flex;align-items:center;padding:0 16px;color:var(--ter);font-size:17px}
+.mic{width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+
+/* screen 4 */
+.cam{background:radial-gradient(90% 60% at 50% 48%,#26323f 0%,#141a22 55%,#0a0d12 100%)}
+.cam .sil{position:absolute;inset:0}
+.cam .grain{position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px)}
+.dial{position:absolute;left:50%;top:50%;width:224px;height:224px;margin:-112px 0 0 -112px;border:2px dashed rgba(255,255,255,.7);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px;color:#fff;font-size:15px;line-height:20px;font-weight:600}
+.dial small{display:block;font-size:12px;font-weight:400;color:rgba(255,255,255,.6);margin-top:6px}
+.top4{position:absolute;left:0;right:0;top:54px;z-index:3}
+.top4 .line{height:44px;position:relative}
+.cancel{position:absolute;left:10px;top:0;height:44px;display:flex;align-items:center;font-size:15px;color:#fff}
+.sp4{position:absolute;left:50%;top:6px;transform:translateX(-50%);height:32px;padding:0 10px;border-radius:16px;background:rgba(30,30,34,.78);border:.5px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap;color:#fff}
+.sp4 i.sep{width:1px;height:12px;background:rgba(255,255,255,.3);display:block}
+.sp4 i.ok{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+.warn4{position:absolute;left:50%;top:46px;transform:translateX(-50%);height:30px;padding:0 14px;border-radius:15px;background:var(--amber);color:#1a1400;font-size:13px;font-weight:600;display:flex;align-items:center;white-space:nowrap}
+.bot4{position:absolute;left:0;right:0;bottom:0;padding:24px 16px 34px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78) 38%);z-index:3}
+.rd4 .lab{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.78);margin-bottom:6px;line-height:16px}
+.bar3{display:flex;gap:4px;height:6px}
+.bar3 div{flex:1;border-radius:3px;background:rgba(255,255,255,.2);position:relative;overflow:hidden}
+.bar3 div.f{background:var(--accent)}
+.bar3 div.h::after{content:"";position:absolute;left:0;top:0;bottom:0;width:45%;background:var(--accent)}
+.bar3l{display:flex;gap:4px;margin:5px 0 12px}
+.bar3l div{flex:1;font-size:12px;color:rgba(255,255,255,.7);line-height:16px}
+.bb{display:flex;gap:10px}
+.bb div{height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.bb .l{flex:1;background:rgba(60,60,64,.85);color:#fff}
+.bb .rr{flex:1;background:var(--accent);color:#fff}
+.call{width:210px;margin-top:104px;position:relative}
+.call .box{background:#1c1c1e;border:1px solid #3a3a3c;border-radius:12px;padding:12px}
+.call .box h5{font-size:12px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.call .box p{font-size:13px;color:#a1a1a6;line-height:1.4;margin-top:10px}
+.call .mp{height:32px;border-radius:16px;background:rgba(30,30,34,.9);border:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;margin-bottom:8px}
+.call .mp.st{color:#fff}
+.call .arr{position:absolute;left:-18px;top:28px;width:18px;height:1px;background:#5a5a5e}
+
+/* screen 5 */
+.pc{margin:0 16px 12px;height:236px;border-radius:16px;background:radial-gradient(120% 100% at 50% 30%,#1e2127,#0e0f12);position:relative;overflow:hidden;flex:none}
+.cl{margin:0 16px 12px;background:var(--grouped);border-radius:14px;flex:none}
+.cli{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;font-size:15px;border-bottom:.5px solid var(--sep)}
+.cli:last-child{border-bottom:0}
+.cli svg{width:22px;height:22px;flex:none}
+.cli .s{margin-left:auto;font-size:13px;font-weight:600}
+.cli.ok svg,.cli.ok .s{color:var(--green)}
+.cli.wn svg,.cli.wn .s{color:var(--amber)}
+.vdl{margin:0 16px 12px;border-radius:12px;background:rgba(255,214,10,.12);border-left:3px solid var(--amber);padding:10px 14px;font-size:15px;line-height:20px;flex:none}
+.vdl b{display:block;font-size:12px;color:var(--sec);font-weight:600;text-transform:uppercase;letter-spacing:.04em;line-height:16px}
+.btn3{margin:0 16px;display:flex;flex-direction:column;gap:8px;flex:none}
+.btn3 div{height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6cbe4"/><stop offset="1" stop-color="#8aa6c6"/></linearGradient>
+    <linearGradient id="gL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a86a6"/><stop offset="1" stop-color="#4c6684"/></linearGradient>
+    <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d647e"/><stop offset="1" stop-color="#34475c"/></linearGradient>
+  </defs>
+  <symbol id="sbr" viewBox="0 0 66 14">
+    <rect x="0" y="8" width="3" height="4" rx=".8" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx=".8" fill="#fff"/>
+    <rect x="10" y="3" width="3" height="9" rx=".8" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx=".8" fill="#fff"/>
+    <path d="M22.5 4.4a9 9 0 0113 0M25 7.2a5.5 5.5 0 018 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="29" cy="10.4" r="1.5" fill="#fff"/>
+    <rect x="40.5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" opacity=".5"/><rect x="42" y="2" width="19" height="8" rx="2" fill="#fff"/><rect x="64" y="4" width="1.6" height="4" rx=".8" fill="#fff" opacity=".5"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M7.5 12.5l3 3 6-7" stroke="#000" stroke-width="2.2" fill="none"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="currentColor" stroke="currentColor" stroke-width="1.5"/><path d="M12 9.5v5M12 17.4v.1" stroke="#000" stroke-width="2.2"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+
+  <symbol id="t-box" viewBox="0 0 56 56"><polygon points="28,12 47,23 28,34 9,23" fill="url(#gTop)"/><polygon points="9,23 28,34 28,50 9,39" fill="url(#gL)"/><polygon points="28,34 47,23 47,39 28,50" fill="url(#gR)"/></symbol>
+  <symbol id="t-bar" viewBox="0 0 56 56"><polygon points="4,29 38,11 52,18 18,36" fill="url(#gTop)"/><polygon points="4,29 18,36 18,43 4,36" fill="url(#gL)"/><polygon points="18,36 52,18 52,25 18,43" fill="url(#gR)"/></symbol>
+  <symbol id="t-L" viewBox="0 0 56 56"><polygon points="8,36 28,26 48,36 28,46" fill="url(#gTop)"/><polygon points="8,36 28,46 28,50 8,40" fill="url(#gL)"/><polygon points="28,46 48,36 48,40 28,50" fill="url(#gR)"/><polygon points="8,36 28,26 28,8 8,18" fill="#7893b4"/><polygon points="8,18 28,8 32,10 12,20" fill="url(#gTop)"/><polygon points="28,26 32,28 32,10 28,8" fill="url(#gR)"/></symbol>
+  <symbol id="t-corner" viewBox="0 0 56 56"><polygon points="8,14 28,24 28,48 8,38" fill="url(#gL)"/><polygon points="28,24 48,14 48,38 28,48" fill="url(#gR)"/><polygon points="8,14 28,4 48,14 28,24" fill="url(#gTop)"/><polygon points="28,24 48,14 48,18 28,28" fill="#9db8d9" opacity=".55"/></symbol>
+</svg>
+
+<div class="page">
+  <h1>Option A: Library list</h1>
+  <p class="lede">Conventional iOS pattern. Standard SwiftUI List and NavigationStack. Low risk, fast to build. Five screens: Library, Scan detail, Notes with voice, Capture, Capture review.</p>
+
+  <div class="row5">
+
+    <!-- SCREEN 1 -->
+    <div class="fig">
+      <div class="cap"><span>1</span>Library</div>
+      <div class="phone"><div class="app s1">
+        <div class="island"></div>
+        <div class="sb"><span>9:41</span><svg width="66" height="14"><use href="#sbr"/></svg></div>
+        <div class="lt">Scans</div>
+        <div class="search"><svg class="icon ic" style="width:17px;height:17px"><use href="#i-search"/></svg>Search</div>
+        <div class="chips"><div class="fc on">All</div><div class="fc">Objects</div><div class="fc">Areas</div><div class="fc">No model</div></div>
+        <div class="list">
+          <div class="item sw"><div class="in">
+            <div class="rc">
+              <svg class="th" viewBox="0 0 56 56"><use href="#t-bar"/></svg>
+              <div class="rt"><div class="n">Garage door top edge</div><div class="m">Object | 86 shots | 142 x 60 x 38 mm</div>
+                <div class="tg"><span class="chip">garage</span><span class="chip">door</span><span class="sp"></span><span class="dotq g"><i></i>Good</span></div></div>
+            </div>
+            <div class="acts">
+              <div class="x1"><svg class="icon ic"><use href="#i-export"/></svg>Export</div>
+              <div class="x2"><svg class="icon ic"><use href="#i-pencil"/></svg>Rename</div>
+              <div class="x3"><svg class="icon ic"><use href="#i-trash"/></svg>Delete</div>
+            </div>
+          </div></div>
+          <div class="item"><div class="in"><div class="rc">
+            <svg class="th" viewBox="0 0 56 56"><use href="#t-box"/></svg>
+            <div class="rt"><div class="n">Calibration block</div><div class="m">Object | 64 shots | 50 x 50 x 20 mm</div>
+              <div class="tg"><span class="chip">calibration</span><span class="sp"></span><span class="dotq a"><i></i>Check</span></div></div>
+          </div></div></div>
+          <div class="item"><div class="in"><div class="rc">
+            <svg class="th" viewBox="0 0 56 56"><use href="#t-L"/></svg>
+            <div class="rt"><div class="n">Dishwasher bracket</div><div class="m warn">Images only, not reconstructed</div>
+              <div class="tg big"><span class="chip">kitchen</span><span class="sp"></span><span class="btn-s">Reconstruct</span></div></div>
+          </div></div></div>
+          <div class="item"><div class="in"><div class="rc">
+            <svg class="th" viewBox="0 0 56 56"><use href="#t-corner"/></svg>
+            <div class="rt"><div class="n">Shelf corner</div><div class="m">Area | 118 shots | 410 x 380 x 300 mm</div>
+              <div class="tg"><span class="chip">shelf</span><span class="chip">corner</span><span class="sp"></span><span class="dotq rd"><i></i>Poor</span></div></div>
+          </div></div></div>
+        </div>
+        <div class="newbar"><div class="newbtn"><svg class="icon ic"><use href="#i-plus"/></svg>New Scan</div></div>
+        <div class="hi"></div>
+      </div></div>
+      <ul class="notes">
+        <li>Standard List rows. The first row shows swipe actions: Export, Rename, Delete.</li>
+        <li>Each row carries name, type, shot count, bounding size, tags and a quality dot with a text label.</li>
+        <li>Rows without a mesh show the state and a Reconstruct button in place of size and quality.</li>
+        <li>New Scan is pinned at the bottom, within thumb reach.</li>
+      </ul>
+    </div>
+
+    <!-- SCREEN 2 -->
+    <div class="fig">
+      <div class="cap"><span>2</span>Scan detail</div>
+      <div class="phone"><div class="app">
+        <div class="island"></div>
+        <div class="sb"><span>9:41</span><svg width="66" height="14"><use href="#sbr"/></svg></div>
+        <div class="nav"><div class="b"><svg class="icon ic"><use href="#i-back"/></svg>Scans</div></div>
+        <div class="ttl"><h2>Garage door top edge</h2><div class="pen"><svg class="icon ic" style="width:20px;height:20px"><use href="#i-pencil"/></svg></div></div>
+        <div class="prev">
+          <svg viewBox="0 0 342 196" width="342" height="196">
+            <g transform="translate(0 4)">
+              <polygon points="130,165 253,94 253,56 130,127" fill="url(#gR)"/>
+              <polygon points="130,165 78,135 78,97 130,127" fill="url(#gL)"/>
+              <polygon points="130,127 253,56 201,26 78,97" fill="url(#gTop)"/>
+              <ellipse cx="150" cy="96" rx="7" ry="4" fill="#5d7694" transform="rotate(-28 150 96)"/>
+              <ellipse cx="196" cy="70" rx="7" ry="4" fill="#5d7694" transform="rotate(-28 196 70)"/>
+              <g transform="translate(130 165) scale(1.05) translate(-130 -165)">
+                <polygon points="78,135 130,165 253,94 253,56 201,26 78,97" fill="none" stroke="#0A84FF" stroke-width="1.4" stroke-dasharray="5 4"/>
+              </g>
+              <g font-family="-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif" font-size="12" font-weight="600" text-anchor="middle">
+                <rect x="168" y="146" width="80" height="20" rx="10" fill="#000" fill-opacity=".72" stroke="#0A84FF" stroke-opacity=".6"/><text x="208" y="160" fill="#fff">142.3 mm</text>
+                <rect x="14" y="152" width="76" height="20" rx="10" fill="#000" fill-opacity=".72" stroke="#0A84FF" stroke-opacity=".6"/><text x="52" y="166" fill="#fff">60.1 mm</text>
+                <rect x="262" y="66" width="72" height="20" rx="10" fill="#000" fill-opacity=".72" stroke="#0A84FF" stroke-opacity=".6"/><text x="298" y="80" fill="#fff">38.4 mm</text>
+              </g>
+            </g>
+          </svg>
+          <div class="hint">Drag to orbit. Pinch to zoom.</div>
+        </div>
+        <div class="seg"><div class="on">Overview</div><div>Measure</div><div>Notes</div><div>Export</div></div>
+        <div class="card">
+          <div class="hd"><b>Size</b><small>from mesh bounds</small></div>
+          <div class="gr2">
+            <div><div class="k">Width</div><div class="v">142.3 mm</div></div>
+            <div><div class="k">Depth</div><div class="v">60.1 mm</div></div>
+            <div><div class="k">Height</div><div class="v">38.4 mm</div></div>
+            <div><div class="k">Volume</div><div class="v">214 cm&sup3;</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="hd"><b>Scan quality</b><span class="vd">Verdict: Good</span></div>
+          <div class="gr3">
+            <div><div class="k">Shots used</div><div class="v">84 of 86</div></div>
+            <div><div class="k">Passes</div><div class="v">2</div></div>
+            <div><div class="k">Point count</div><div class="v">412k</div></div>
+          </div>
+        </div>
+        <div class="tags"><span class="lb">Tags</span><span class="chip">garage</span><span class="chip">door</span><span class="chip add">+ Add</span></div>
+        <div class="bt2"><div class="pri">Analyse with AI</div><div class="sec">Rescan</div></div>
+        <div class="hi"></div>
+      </div></div>
+      <ul class="notes">
+        <li>The name is editable in place. The pencil is the only edit affordance.</li>
+        <li>Dimensions are drawn on the preview and repeated in the Size card with their source.</li>
+        <li>Tabs split detail by task: Overview, Measure, Notes, Export.</li>
+        <li>Analyse with AI and Rescan are the two primary actions from this view.</li>
+      </ul>
+    </div>
+
+    <!-- SCREEN 3 -->
+    <div class="fig">
+      <div class="cap"><span>3</span>Notes with voice</div>
+      <div class="phone"><div class="app">
+        <div class="island"></div>
+        <div class="sb"><span>9:41</span><svg width="66" height="14"><use href="#sbr"/></svg></div>
+        <div class="nav"><div class="b"><svg class="icon ic"><use href="#i-back"/></svg>Scans</div><div class="t">Garage door top edge</div></div>
+        <div class="seg" style="margin-top:6px"><div>Overview</div><div>Measure</div><div class="on">Notes</div><div>Export</div></div>
+        <div class="n3">
+          <div class="nt"><div class="ts"><span>Today, 14:32</span><span>Typed</span></div><div class="tx">Seal removed before scanning. Surface is bare aluminium.</div></div>
+          <div class="nt"><div class="ts"><span>Today, 14:36</span><span>Voice note</span></div>
+            <div class="vn"><div class="pl"><svg class="icon ic" style="width:16px;height:16px"><use href="#i-play"/></svg></div>
+              <div class="wave" data-wave="46" data-seed="11"></div><span class="dur">0:12</span></div>
+            <div class="tr"><em>Transcript</em>Left bolt hole is 6.6 mm. Flange sits 2 mm proud of the wall.</div></div>
+          <div class="nt"><div class="ts"><span>Today, 14:44</span><span>Dictated</span></div><div class="tx">Mount holes need 0.2 mm clearance.</div></div>
+          <div class="sh">Measurements</div>
+          <div class="nt"><div class="ms"><div class="ico"><svg class="icon ic"><use href="#i-ruler"/></svg></div>
+            <div><div class="mv">A to B 41.2 mm</div><div class="ml"><svg class="icon ic" style="width:13px;height:13px"><use href="#i-mic"/></svg>Label: 'door face to box'</div></div></div></div>
+        </div>
+        <div class="rec"><div class="tag">State while recording</div>
+          <div class="top"><i></i>Recording...<span class="dur">0:07</span></div>
+          <div class="wave" data-wave="52" data-seed="5" style="height:22px;margin:4px 0"></div>
+          <div class="live"><b>Top face is flat to within</b> 0.3 mm</div>
+          <div class="live" style="font-size:12px;line-height:16px;margin-top:2px">Transcript appears live</div>
+        </div>
+        <div class="inp"><div class="tf">Add a note</div><div class="mic"><svg class="icon ic" style="width:28px;height:28px"><use href="#i-mic"/></svg></div></div>
+        <div class="hi"></div>
+      </div></div>
+      <ul class="notes">
+        <li>Voice notes keep the waveform, duration and transcript together in one row.</li>
+        <li>The microphone is the largest control. The text field stays beside it.</li>
+        <li>While recording, a live transcript shows above the input so errors are visible immediately.</li>
+        <li>A measurement can carry a spoken label, shown under its value.</li>
+      </ul>
+    </div>
+
+    <!-- SCREEN 4 -->
+    <div class="fig wide">
+      <div class="cap"><span>4</span>Capture (live scanning)</div>
+      <div class="f4">
+        <div>
+          <div class="phone"><div class="app cam">
+            <svg class="sil" viewBox="0 0 374 828" width="374" height="828" preserveAspectRatio="none">
+              <g opacity=".9">
+                <polygon points="187,336 292,396 187,456 82,396" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.09)"/>
+                <polygon points="82,396 187,456 187,540 82,480" fill="rgba(255,255,255,.035)" stroke="rgba(255,255,255,.07)"/>
+                <polygon points="187,456 292,396 292,480 187,540" fill="rgba(255,255,255,.02)" stroke="rgba(255,255,255,.06)"/>
+              </g>
+            </svg>
+            <div class="grain"></div>
+            <div class="island"></div>
+            <div class="sb"><span>9:41</span><svg width="66" height="14"><use href="#sbr"/></svg></div>
+            <div class="dial">Apple capture dial (system UI)<small>Unobstructed</small></div>
+            <div class="top4">
+              <div class="line">
+                <div class="cancel">Cancel</div>
+                <div class="sp4"><span>62 shots</span><i class="sep"></i><span><i class="ok"></i>Tracking normal</span><i class="sep"></i><span>Pass 1</span></div>
+              </div>
+              <div class="warn4" style="top:48px">Moving too fast. Slow down.</div>
+            </div>
+            <div class="bot4">
+              <div class="rd4">
+                <div class="lab"><span>Scan readiness (estimate)</span></div>
+                <div class="bar3"><div class="f"></div><div class="h"></div><div></div></div>
+                <div class="bar3l"><div>Low orbit</div><div>High orbit</div><div>Top</div></div>
+              </div>
+              <div class="bb"><div class="l">Preview points</div><div class="rr">Finish</div></div>
+            </div>
+            <div class="hi"></div>
+          </div></div>
+          <ul class="notes">
+            <li>The centre belongs to Apple's capture dial and stays clear. Our UI uses only a strip at the top and a strip at the bottom.</li>
+            <li>One status pill replaces separate counters. Tapping it switches to a single instruction line.</li>
+            <li>Warnings appear directly under the pill, in amber, one at a time.</li>
+            <li>Readiness is labelled as an estimate and split into three coverage segments.</li>
+          </ul>
+        </div>
+        <div class="call">
+          <div class="arr"></div>
+          <div class="box">
+            <h5>Pill after tap</h5>
+            <div class="mp st">Walk slowly around the object.</div>
+            <p>Tapping the status pill flips it to the instruction line. A second tap returns to the status values.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 5 -->
+    <div class="fig">
+      <div class="cap"><span>5</span>Capture review</div>
+      <div class="phone"><div class="app">
+        <div class="island"></div>
+        <div class="sb"><span>9:41</span><svg width="66" height="14"><use href="#sbr"/></svg></div>
+        <div class="nav"><div class="t">Review capture</div></div>
+        <div class="pc">
+          <svg viewBox="0 0 342 236" width="342" height="236">
+            <g id="cloud"></g>
+            <circle cx="167" cy="104" r="40" fill="rgba(255,214,10,.06)" stroke="#ffd60a" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <path d="M205 86L262 62" stroke="#ffd60a" stroke-width="1.2" fill="none"/>
+            <text x="266" y="58" fill="#ffd60a" font-size="13" font-weight="600" font-family="-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif">sparse</text>
+          </svg>
+          <div style="position:absolute;left:12px;bottom:8px;font-size:12px;color:var(--ter)">Point cloud preview, 412k points</div>
+        </div>
+        <div class="cl">
+          <div class="cli ok"><svg class="icon"><use href="#i-ok"/></svg>86 shots (recommended 60+)<span class="s">ok</span></div>
+          <div class="cli ok"><svg class="icon"><use href="#i-ok"/></svg>2 passes complete<span class="s">ok</span></div>
+          <div class="cli wn"><svg class="icon"><use href="#i-warn"/></svg>Top not covered: add a pass<span class="s">Action</span></div>
+          <div class="cli wn"><svg class="icon"><use href="#i-warn"/></svg>3 shots blurred/too dark<span class="s">Check</span></div>
+        </div>
+        <div class="vdl"><b>Verdict</b>Likely good. Top surface may be incomplete.</div>
+        <div class="btn3"><div class="sec">Add more shots</div><div class="pri">Reconstruct now</div><div class="des">Discard</div></div>
+        <div class="hi"></div>
+      </div></div>
+      <ul class="notes">
+        <li>Shown after Finish or Preview points, before any reconstruction time is spent.</li>
+        <li>The sparse region is circled on the point cloud, so the missing coverage is located, not just reported.</li>
+        <li>The checklist states each criterion with its threshold and result.</li>
+        <li>Reconstruct now is the single primary button. Discard is separated by colour and position.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  function rng(s){return function(){s=(s*16807)%2147483647;return s/2147483647}}
+  document.querySelectorAll('[data-wave]').forEach(function(el){
+    var n=+el.getAttribute('data-wave'),r=rng(+el.getAttribute('data-seed')||7),h='';
+    for(var i=0;i<n;i++){
+      var a=4+Math.round(r()*Math.sin((i+1)/(n+1)*Math.PI)*20+r()*6);
+      h+='<span style="height:'+a+'px"></span>';
+    }
+    el.innerHTML=h;
+  });
+  var g=document.getElementById('cloud');
+  if(g){
+    var r=rng(42),O=[150,200],W=[130,-60],D=[-96,-44],H=[0,-60],ns='http://www.w3.org/2000/svg',out='';
+    function pt(x,y,c){out+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.6" fill="'+c+'"/>';}
+    var i,u,v,x,y;
+    for(i=0;i<300;i++){u=r();v=r();x=O[0]+u*W[0]+v*H[0];y=O[1]+u*W[1]+v*H[1];pt(x,y,'#4f8fe8');}
+    for(i=0;i<300;i++){u=r();v=r();x=O[0]+u*D[0]+v*H[0];y=O[1]+u*D[1]+v*H[1];pt(x,y,'#7db0ff');}
+    var kept=0;
+    for(i=0;i<260;i++){
+      u=r();v=r();
+      x=O[0]+H[0]+u*W[0]+v*D[0];y=O[1]+H[1]+u*W[1]+v*D[1];
+      var dx=x-167,dy=y-104,inside=(dx*dx+dy*dy)<40*40;
+      if(inside){ if(kept<4 && r()<.05){kept++;pt(x,y,'#b9d4ff');} }
+      else if(r()<.16){pt(x,y,'#b9d4ff');}
+    }
+    g.innerHTML=out;
+  }
+})();
+</script>
+</body>
+</html>

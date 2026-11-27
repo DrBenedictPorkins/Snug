@@ -3,6 +3,8 @@ import SwiftUI
 /// STL (mm) + USDZ + Images zip, via share sheet. Owner: export agent.
 struct ExportView: View {
     let scan: Scan
+    /// True when shown as a tab body: no navigation title of its own.
+    var embedded = false
 
     @State private var isExporting = false
     @State private var mesh: MeshExportResult?
@@ -17,13 +19,21 @@ struct ExportView: View {
                 } label: {
                     Text(isExporting ? "Exporting" : "Export")
                 }
+                .buttonStyle(.themePrimary)
                 .disabled(isExporting || !(scan.hasModel || scan.imageCount > 0))
+                .exportRow()
                 if isExporting {
-                    HStack { ProgressView(); Text("Exporting. Zipping images can take a while.") }
-                        .foregroundStyle(.secondary)
+                    HStack {
+                        ProgressView().tint(Theme.Colors.textSecondary)
+                        Text("Exporting. Zipping images can take a while.")
+                    }
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .exportRow()
                 }
                 if let errorMessage {
-                    Text(errorMessage).foregroundStyle(.red)
+                    Text(errorMessage).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.poor)
+                        .exportRow()
                 }
             }
 
@@ -32,10 +42,14 @@ struct ExportView: View {
                     ShareLink(item: mesh.url) {
                         Label(mesh.url.lastPathComponent, systemImage: "square.and.arrow.up")
                     }
-                    Text(sizeText(mesh.sizeMM)).font(.footnote.monospacedDigit())
+                    .exportLink()
+                    Text(sizeText(mesh.sizeMM)).font(Theme.Fonts.numeralSmall)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .exportRow()
                     if !mesh.isSTL {
                         Text("STL export unavailable on this device; exported OBJ (millimetres).")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+                            .exportRow()
                     }
                 }
             }
@@ -44,6 +58,7 @@ struct ExportView: View {
                     ShareLink(item: scan.modelURL) {
                         Label("model.usdz", systemImage: "square.and.arrow.up")
                     }
+                    .exportLink()
                 }
             }
             if let zipURL {
@@ -51,6 +66,7 @@ struct ExportView: View {
                     ShareLink(item: zipURL) {
                         Label(zipURL.lastPathComponent, systemImage: "square.and.arrow.up")
                     }
+                    .exportLink()
                 }
             }
             if mesh != nil || zipURL != nil {
@@ -58,10 +74,12 @@ struct ExportView: View {
                     ShareLink(items: allItems) {
                         Label("Share all", systemImage: "square.and.arrow.up.on.square")
                     }
+                    .exportLink()
                 }
             }
         }
-        .navigationTitle("Export")
+        .modifier(PanelOrScreenBackground(embedded: embedded))
+        .modifier(StandaloneTitle(enabled: !embedded))
     }
 
     private var allItems: [URL] {
@@ -113,5 +131,42 @@ struct ExportView: View {
 
         errorMessage = failures.isEmpty ? nil : failures.joined(separator: "\n")
         isExporting = false
+    }
+}
+
+/// Standalone: the screen background. Embedded: the hosting panel supplies the surface.
+private struct PanelOrScreenBackground: ViewModifier {
+    let embedded: Bool
+
+    func body(content: Content) -> some View {
+        if embedded {
+            content.scrollContentBackground(.hidden)
+        } else {
+            content.themeBackground()
+        }
+    }
+}
+
+private extension View {
+    func exportRow() -> some View {
+        listRowBackground(Theme.Colors.surface).listRowSeparatorTint(Theme.Colors.separator)
+    }
+
+    func exportLink() -> some View {
+        font(Theme.Fonts.body).foregroundStyle(Theme.Colors.accentText).exportRow()
+    }
+}
+
+/// Sets the navigation title only when the view is a screen of its own. An embedded
+/// tab body must not set one: it would replace the title of the screen that hosts it.
+private struct StandaloneTitle: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.navigationTitle("Export")
+        } else {
+            content
+        }
     }
 }

@@ -24,7 +24,7 @@ struct UnsupportedView: View {
             Text(message)
                 .multilineTextAlignment(.center)
             Button("Close", action: onDone)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themePrimary)
         }
         .padding()
     }

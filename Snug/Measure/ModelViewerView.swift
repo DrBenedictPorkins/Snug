@@ -11,28 +11,56 @@ final class MeasureSession {
     var statusError: String?
     var loadError: String?
     var isLoading = false
+    /// Model bounds in millimetres (x, y, z), set once the model has loaded.
+    var extentsMM: SIMD3<Double>?
+    /// Screen positions (view space) of the width, depth and height labels; nil when not projectable.
+    var labelPoints: [CGPoint?] = [nil, nil, nil]
+    var showBox = true {
+        didSet { viewer.setBoxVisible(showBox); updateLabels() }
+    }
 
     @ObservationIgnored let viewer = ViewerController()
     @ObservationIgnored private var scan: Scan?
+    @ObservationIgnored private var modelLoaded = false
 
+    /// Safe to call again: measurements load once; the model loads when it first exists
+    /// (a scan can be reconstructed while the screen is open).
     func start(scan: Scan) async {
-        guard self.scan == nil else { return }
-        self.scan = scan
-        do {
-            measurements = try MeasurementFile.load(from: scan.measurementsURL)
-        } catch {
-            statusError = "measurements.json could not be read: \(error.localizedDescription)"
+        if self.scan == nil {
+            self.scan = scan
+            do {
+                measurements = try MeasurementFile.load(from: scan.measurementsURL)
+            } catch {
+                statusError = "measurements.json could not be read: \(error.localizedDescription)"
+            }
         }
-        guard scan.hasModel else { return }
+        guard scan.hasModel, !modelLoaded, !isLoading else { return }
         viewer.onPick = { [weak self] p in self?.pick(p) }
+        viewer.onViewChange = { [weak self] in self?.updateLabels() }
         isLoading = true
         do {
             try await viewer.load(url: scan.modelURL)
+            modelLoaded = true
+            if let b = viewer.worldBounds {
+                extentsMM = BoxGeometry.extentsMM(min: b.min, max: b.max)
+            }
+            viewer.setBoxVisible(showBox)
         } catch {
             loadError = "model.usdz could not be loaded: \(error.localizedDescription)"
         }
         isLoading = false
         refresh()
+        updateLabels()
+    }
+
+    /// Re-projects the three box-edge midpoints. Only writes when a value changed.
+    func updateLabels() {
+        var next: [CGPoint?] = [nil, nil, nil]
+        if showBox, let b = viewer.worldBounds {
+            let a = BoxGeometry.labelAnchors(min: b.min, max: b.max)
+            next = viewer.project([a.width, a.depth, a.height])
+        }
+        if next != labelPoints { labelPoints = next }
     }
 
     func pick(_ point: SIMD3<Float>) {
@@ -90,7 +118,7 @@ final class MeasureSession {
     }
 }
 
-private struct ViewerRepresentable: UIViewRepresentable {
+struct ViewerRepresentable: UIViewRepresentable {
     let controller: ViewerController
     func makeUIView(context: Context) -> ViewerARView { controller.arView }
     func updateUIView(_ uiView: ViewerARView, context: Context) {}
@@ -108,14 +136,14 @@ struct ModelViewerView: View {
         VStack(spacing: 0) {
             if !scan.hasModel {
                 Text("model.usdz not found in this scan folder.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ZStack {
                     ViewerRepresentable(controller: session.viewer)
-                    if session.isLoading { ProgressView().tint(.white) }
+                    if session.isLoading { ProgressView().tint(Theme.Colors.textSecondary) }
                     if let e = session.loadError {
-                        Text(e).foregroundStyle(.white).padding().multilineTextAlignment(.center)
+                        Text(e).foregroundStyle(Theme.Colors.textPrimary).padding().multilineTextAlignment(.center)
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -125,7 +153,10 @@ struct ModelViewerView: View {
         }
         .navigationTitle("Measure")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await session.start(scan: scan) }
+        .task {
+            session.showBox = false   // this older screen has no box
+            await session.start(scan: scan)
+        }
         .alert("Rename", isPresented: Binding(
             get: { renameID != nil }, set: { if !$0 { renameID = nil } })) {
             TextField("Label", text: $renameText)
@@ -138,15 +169,16 @@ struct ModelViewerView: View {
 
     private var statusBar: some View {
         HStack {
-            Text(statusText).font(.callout.monospacedDigit())
+            Text(statusText).font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textSecondary)
             Spacer()
             if session.pending != nil {
-                Button("Clear point") { session.clearPending() }.font(.callout)
+                Button("Clear point") { session.clearPending() }
+                    .font(Theme.Fonts.body).foregroundStyle(Theme.Colors.accentText)
             }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(Theme.Colors.surface)
     }
 
     private var statusText: String {
@@ -162,12 +194,14 @@ struct ModelViewerView: View {
         List {
             ForEach(session.measurements) { m in
                 HStack {
-                    Text(m.label)
+                    Text(m.label).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textPrimary)
                     Spacer()
-                    Text(MeasureFormat.mm(m.distanceMM)).monospacedDigit()
+                    Text(MeasureFormat.mm(m.distanceMM))
+                        .font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textPrimary)
                 }
                 .contentShape(Rectangle())
-                .listRowBackground(m.id == session.selectedID ? Color.accentColor.opacity(0.2) : nil)
+                .listRowBackground(m.id == session.selectedID ? Theme.Colors.fill : Theme.Colors.surface)
+                .listRowSeparatorTint(Theme.Colors.separator)
                 .onTapGesture { session.select(m.id) }
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) { session.delete(m.id) } label: { Text("Delete") }
@@ -179,9 +213,11 @@ struct ModelViewerView: View {
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Theme.Colors.surface)
         .overlay {
             if session.measurements.isEmpty {
-                Text("No measurements.").foregroundStyle(.secondary)
+                Text("No measurements.").foregroundStyle(Theme.Colors.textSecondary)
             }
         }
     }

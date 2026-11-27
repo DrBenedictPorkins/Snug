@@ -5,6 +5,22 @@ import simd
 /// ARView subclass that reports layout so the model can be framed once the size is known.
 final class ViewerARView: ARView {
     var onLayout: (() -> Void)?
+    /// Called when the light/dark appearance changes and once when the view joins a window.
+    var onAppearanceChange: (() -> Void)?
+
+    private var observing = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if !observing {
+            observing = true
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ViewerARView, _) in
+                view.onAppearanceChange?()
+            }
+        }
+        if window != nil { onAppearanceChange?() }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayout?()
@@ -32,22 +48,28 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     let arView = ViewerARView(frame: .zero)
     /// Called with a world-space point (metres) for each tap that hits the mesh.
     var onPick: ((SIMD3<Float>) -> Void)?
+    /// Called after the camera moves or the view is laid out. Used to re-project overlay labels.
+    var onViewChange: (() -> Void)?
+    /// World-space (metres) bounds of the loaded model. nil until a model is loaded.
+    private(set) var worldBounds: (min: SIMD3<Float>, max: SIMD3<Float>)?
 
     private let anchor = AnchorEntity(world: .zero)
     private let cameraEntity = PerspectiveCamera()
     private let overlay = Entity()
+    private let boxEntity = Entity()
     private var modelRoot: Entity?
     private var orbit = OrbitCamera()
     private var boundsRadius: Float = 1
     private var boundsCenter: SIMD3<Float> = .zero
     private var needsFraming = false
     private let verticalFOV: Float = 45 * .pi / 180
+    private var lastMarkers: (measurements: [SnugMeasurement], pending: SIMD3<Float>?, selected: UUID?)?
 
     override init() {
         super.init()
         arView.cameraMode = .nonAR
         arView.automaticallyConfigureSession = false
-        arView.environment.background = .color(UIColor(white: 0.16, alpha: 1))
+        applyAppearance()
         arView.environment.lighting.intensityExponent = 1
 
         cameraEntity.camera = PerspectiveCameraComponent(
@@ -58,7 +80,13 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         anchor.addChild(cameraEntity)
         arView.scene.addAnchor(anchor)
 
-        arView.onLayout = { [weak self] in self?.frameIfNeeded() }
+        arView.onAppearanceChange = { [weak self] in self?.applyAppearance() }
+        arView.onLayout = { [weak self] in
+            guard let self else { return }
+            self.frameIfNeeded()
+            // Deferred: layout can run inside a SwiftUI update, where state must not change.
+            Task { @MainActor [weak self] in self?.onViewChange?() }
+        }
 
         let orbitPan = UIPanGestureRecognizer(target: self, action: #selector(handleOrbit(_:)))
         orbitPan.maximumNumberOfTouches = 1
@@ -94,6 +122,9 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
 
         anchor.addChild(root)
         anchor.addChild(overlay)
+        worldBounds = (bounds.min, bounds.max)
+        buildBox(min: bounds.min, max: bounds.max)
+        anchor.addChild(boxEntity)
         modelRoot = root
         needsFraming = true
         frameIfNeeded()
@@ -117,12 +148,55 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         let planes = orbit.clipPlanes(radius: boundsRadius)
         cameraEntity.camera = PerspectiveCameraComponent(
             near: planes.near, far: planes.far, fieldOfViewInDegrees: verticalFOV * 180 / .pi)
+        onViewChange?()
+    }
+
+    // MARK: Appearance
+
+    /// RealityKit takes plain colours, so the dynamic theme colours are resolved against the
+    /// view's current traits and applied again whenever the appearance changes.
+    private func resolved(_ color: UIColor) -> UIColor { color.resolvedColor(with: arView.traitCollection) }
+
+    private var boxColor: UIColor { resolved(Theme.UIColors.accent) }
+
+    private func applyAppearance() {
+        arView.environment.background = .color(resolved(Theme.UIColors.background))
+        let material = UnlitMaterial(color: boxColor)
+        for child in boxEntity.children {
+            (child as? ModelEntity)?.model?.materials = [material]
+        }
+        if let m = lastMarkers { showMarkers(measurements: m.measurements, pending: m.pending, selected: m.selected) }
+    }
+
+    // MARK: Bounding box
+
+    /// Thin wireframe at the model's world bounds (metres). Children of the anchor, never of the model root.
+    private func buildBox(min lo: SIMD3<Float>, max hi: SIMD3<Float>) {
+        for child in boxEntity.children { child.removeFromParent() }
+        let radius = boundsRadius * 0.003
+        for (a, b) in BoxGeometry.edges(min: lo, max: hi) {
+            let seg = ModelSpace.segment(from: a, to: b)
+            guard seg.length > 0 else { continue }
+            let e = ModelEntity(mesh: .generateCylinder(height: seg.length, radius: radius),
+                                materials: [UnlitMaterial(color: boxColor)])
+            e.position = seg.center
+            e.orientation = seg.rotation
+            boxEntity.addChild(e)
+        }
+    }
+
+    func setBoxVisible(_ visible: Bool) { boxEntity.isEnabled = visible }
+
+    /// View-space projection of world points (metres). nil for a point that cannot be projected.
+    func project(_ points: [SIMD3<Float>]) -> [CGPoint?] {
+        points.map { arView.project($0) }
     }
 
     // MARK: Markers
 
     /// Redraws markers. Points are world space (metres); the overlay is a child of the anchor.
     func showMarkers(measurements: [SnugMeasurement], pending: SIMD3<Float>?, selected: UUID?) {
+        lastMarkers = (measurements, pending, selected)
         for child in overlay.children { child.removeFromParent() }
         let sphereR = boundsRadius * 0.012
         let lineR = boundsRadius * 0.004
@@ -136,7 +210,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
 
         for m in measurements {
             let isSelected = m.id == selected
-            let color: UIColor = isSelected ? .systemOrange : .systemCyan
+            let color = resolved(isSelected ? Theme.UIColors.accent : Theme.UIColors.textPrimary)
             sphere(at: m.pointA, color: color)
             sphere(at: m.pointB, color: color)
             let seg = ModelSpace.segment(from: m.pointA, to: m.pointB)
@@ -147,7 +221,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
             line.orientation = seg.rotation
             overlay.addChild(line)
         }
-        if let pending { sphere(at: pending, color: .systemYellow) }
+        if let pending { sphere(at: pending, color: resolved(UIColor(Theme.Colors.check))) }
     }
 
     // MARK: Gestures

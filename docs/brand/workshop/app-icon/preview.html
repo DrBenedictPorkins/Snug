@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interlock App Icon</title>
+<style>
+:root{--ink:#1F1B16;--sub:#5E554A}
+body{margin:0;background:#EDE7DA;color:var(--ink);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:32px}
+h1{font:700 24px/1.2 ui-rounded,-apple-system,sans-serif;margin:0 0 4px}
+p.n{margin:0 0 20px;color:var(--sub);max-width:900px}
+.wall{border-radius:20px;padding:24px 28px;margin-bottom:20px}
+.light{background:linear-gradient(135deg,#DCE6EE,#F3E7D6 60%,#E9D8C4)}
+.dark{background:linear-gradient(135deg,#14171C,#25211C 60%,#1A1512)}
+.row{display:flex;align-items:flex-end;gap:28px;margin:10px 0 18px}
+.lbl{font:600 13px -apple-system,sans-serif;margin:0 0 2px}
+.dark .lbl{color:#E6DFD3}
+.ico{display:block;overflow:hidden;border-radius:22.37%}
+.ico img{display:block;width:100%;height:100%}
+.sysdark{background:#000}
+</style></head><body>
+<h1>Interlock app icon, production pass</h1>
+<p class="n">Each row: 180, 120, 60 and 29 px, iOS mask approximated with a 22.37% CSS corner radius. Images are the 1024 px PNGs scaled by the browser. Gap 44 units in 1024 space: 7.7 px at 180, 5.2 px at 120, 2.6 px at 60, 1.25 px at 29.</p>
+
+<div class="wall light">
+<div class="lbl">Final, default appearance</div>
+<div class="row">
+<span class="ico" style="width:180px;height:180px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:120px;height:120px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:60px;height:60px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:29px;height:29px"><img src="AppIcon-default.png" alt=""></span>
+</div>
+<div class="lbl">Original sketch (icon-2)</div>
+<div class="row">
+<span class="ico" style="width:180px;height:180px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:120px;height:120px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:60px;height:60px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:29px;height:29px"><img src="../icon-2.png" alt=""></span>
+</div>
+</div>
+
+<div class="wall dark">
+<div class="lbl">Final, default appearance</div>
+<div class="row">
+<span class="ico" style="width:180px;height:180px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:120px;height:120px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:60px;height:60px"><img src="AppIcon-default.png" alt=""></span>
+<span class="ico" style="width:29px;height:29px"><img src="AppIcon-default.png" alt=""></span>
+</div>
+<div class="lbl">Original sketch (icon-2)</div>
+<div class="row">
+<span class="ico" style="width:180px;height:180px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:120px;height:120px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:60px;height:60px"><img src="../icon-2.png" alt=""></span>
+<span class="ico" style="width:29px;height:29px"><img src="../icon-2.png" alt=""></span>
+</div>
+<div class="lbl">Dark variant (transparent PNG, shown over plain black; the system supplies its own background)</div>
+<div class="row">
+<span class="ico sysdark" style="width:180px;height:180px"><img src="AppIcon-dark.png" alt=""></span>
+<span class="ico sysdark" style="width:120px;height:120px"><img src="AppIcon-dark.png" alt=""></span>
+<span class="ico sysdark" style="width:60px;height:60px"><img src="AppIcon-dark.png" alt=""></span>
+<span class="ico sysdark" style="width:29px;height:29px"><img src="AppIcon-dark.png" alt=""></span>
+</div>
+<div class="lbl">Tinted variant (grayscale source, untinted)</div>
+<div class="row">
+<span class="ico" style="width:180px;height:180px"><img src="AppIcon-tinted.png" alt=""></span>
+<span class="ico" style="width:120px;height:120px"><img src="AppIcon-tinted.png" alt=""></span>
+<span class="ico" style="width:60px;height:60px"><img src="AppIcon-tinted.png" alt=""></span>
+<span class="ico" style="width:29px;height:29px"><img src="AppIcon-tinted.png" alt=""></span>
+</div>
+</div>
+</body></html>

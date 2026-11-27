@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#202328"/><stop offset="1" stop-color="#0E0F11"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bg)"/>
+<polygon points="512,150 804,318 512,486 220,318" fill="#ECEDEE"/>
+<polygon points="220,318 512,486 512,810 220,642" fill="#9DA2A8"/>
+<polygon points="804,318 512,486 512,810 804,642" fill="#5F646B"/>
+<rect x="220" y="830" width="584" height="44" fill="#FF8A1F"/>
+<rect x="196" y="770" width="48" height="164" fill="#FF8A1F"/>
+<rect x="780" y="770" width="48" height="164" fill="#FF8A1F"/>
+</svg>

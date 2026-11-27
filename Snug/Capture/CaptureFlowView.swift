@@ -11,6 +11,7 @@ struct CaptureFlowView: View {
 #if targetEnvironment(simulator)
     var body: some View {
         UnsupportedView(message: "Capture requires a device with LiDAR.", onDone: onDone)
+            .themedScreen()
     }
 #else
     private enum Stage { case capturing, reconstructing }
@@ -24,6 +25,7 @@ struct CaptureFlowView: View {
             } else {
                 UnsupportedView(message: "This device does not support object capture. LiDAR is required.",
                                 onDone: onDone)
+                    .themedScreen()
             }
         case .reconstructing:
             ReconstructionView(scan: scan, onDone: onDone)
@@ -122,6 +124,9 @@ private struct CaptureSessionView: View {
             }
             overlay
         }
+        // The camera feed is always dark: Theme colours resolve to their dark values
+        // for this subtree only; nothing outside it is affected.
+        .environment(\.colorScheme, .dark)
         .keepScreenAwake()
         .task { model.start(scan: scan) }
         .onChange(of: model.state) { _, state in
@@ -142,11 +147,11 @@ private struct CaptureSessionView: View {
                 }
                 Spacer()
                 if model.state == .capturing {
-                    Text("\(model.shots) shots").monospacedDigit()
+                    ThemeChip(text: "\(model.shots) shots").monospacedDigit()
                 }
             }
             .padding()
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.Colors.textPrimary)
             CaptureInfoCard(model: model, mode: scan.mode)
                 .padding(.horizontal)
             Spacer()
@@ -159,7 +164,7 @@ private struct CaptureSessionView: View {
     private var controls: some View {
         switch model.state {
         case .initializing:
-            ProgressView().tint(.white)
+            ProgressView().tint(Theme.Colors.textPrimary)
         case .ready:
             Button(scan.mode == .object ? "Continue" : "Start Capture") {
                 guard let session = model.session else { return }
@@ -168,41 +173,55 @@ private struct CaptureSessionView: View {
                 case .area: session.startCapturing()
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themePrimary)
         case .detecting:
             Button("Start Capture") { model.session?.startCapturing() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themePrimary)
         case .capturing:
             HStack(spacing: 16) {
                 if model.userCompletedPass {
                     Button("New Pass") { model.session?.beginNewScanPass() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.themeSecondary)
                 }
                 Button("Finish") { model.session?.finish() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.themePrimary)
             }
         case .finishing, .completed:
             VStack {
-                ProgressView().tint(.white)
-                Text("Finishing capture").foregroundStyle(.white)
+                ProgressView().tint(Theme.Colors.textPrimary)
+                Text("Finishing capture")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textPrimary)
             }
         case .failed(let error):
             VStack(spacing: 12) {
                 Text("Capture failed: \(error.localizedDescription)")
+                    .font(Theme.Fonts.body)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.Colors.textPrimary)
                 Button("Close") {
                     model.stop()
                     onCancel()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themePrimary)
             }
             .padding()
+            .captureSurface()
+            .padding(.horizontal)
         @unknown default:
             EmptyView()
         }
     }
 }
+private extension View {
+    /// Theme surface at 85% over the camera feed, card corners, 1 px separator edge.
+    func captureSurface() -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+        return background(Theme.Colors.surface.opacity(0.85), in: shape)
+            .overlay(shape.strokeBorder(Theme.Colors.separator, lineWidth: 1))
+    }
+}
+
 /// One card at the top of the capture screen. Tap flips it between the
 /// instructions (front, shown first) and a short stats view (back).
 /// Warnings show on both sides.
@@ -220,7 +239,7 @@ private struct CaptureInfoCard: View {
                 .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
         }
         .rotation3DEffect(.degrees(showStats ? 180 : 0), axis: (x: 0, y: 1, z: 0))
-        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
         .onTapGesture { showStats.toggle() }
         .animation(.easeInOut(duration: 0.35), value: showStats)
         .accessibilityElement(children: .contain)
@@ -240,8 +259,8 @@ private struct CaptureDebugPanel: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(problems, id: \.text) { line in
                     Text(line.text)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.yellow)
+                        .font(Theme.Fonts.body.weight(.semibold))
+                        .foregroundStyle(Theme.Colors.check)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     row("state", Self.text(model.state))
@@ -249,20 +268,23 @@ private struct CaptureDebugPanel: View {
                     row("shots", "\(model.shots) / \(model.maxImages)")
                     row("capturing for", model.capturingSince.map { Self.seconds(context.date.timeIntervalSince($0)) } ?? "-")
                 }
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(.white)
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+            .captureSurface()
         }
     }
 
     private func row(_ k: String, _ v: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Text(k).foregroundStyle(.white.opacity(0.7)).frame(width: 130, alignment: .leading)
+            Text(k)
+                .font(Theme.Fonts.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .frame(width: 130, alignment: .leading)
             Text(v)
+                .font(Theme.Fonts.numeralSmall)
+                .foregroundStyle(Theme.Colors.textPrimary)
         }
     }
 
@@ -323,15 +345,15 @@ private struct CaptureGuidance: View {
         VStack(spacing: 6) {
             ForEach(lines, id: \.text) { line in
                 Text(line.text)
-                    .font(line.isProblem ? .title3.weight(.semibold) : .body.weight(.medium))
-                    .foregroundStyle(line.isProblem ? .yellow : .white)
+                    .font(line.isProblem ? Font.title3.weight(.semibold) : Theme.Fonts.body.weight(.medium))
+                    .foregroundStyle(line.isProblem ? Theme.Colors.check : Theme.Colors.textPrimary)
                     .multilineTextAlignment(.center)
             }
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity)
-        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+        .captureSurface()
         .animation(.easeInOut(duration: 0.2), value: lines.map(\.text))
     }
 

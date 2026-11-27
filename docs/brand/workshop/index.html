@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction 3: Workshop</title>
+<style>
+:root{--bg:#F6F1E7;--surf:#FFFDF8;--sep:#DDD3C2;--t1:#1F1B16;--t2:#5E554A;--acc:#1E7A3C;--acct:#16652F;--onacc:#FFFFFF;--good:#12806A;--chk:#B7791F;--poor:#B3402A;--tint:#EAE3D3;--f1:#E9DFC9;--f2:#CDBF9F;--f3:#A99A78;--sh:rgba(60,45,20,.12);
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;--round:ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+.dark{--bg:#211D18;--surf:#2C2721;--sep:#443D34;--t1:#F3EDE2;--t2:#ADA396;--acc:#4CD27A;--acct:#5FD98A;--onacc:#10261A;--good:#3FCBA6;--chk:#E3A93B;--poor:#EE7A5F;--tint:#383229;--f1:#8C7F6B;--f2:#6B6050;--f3:#4C4337;--sh:rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#EDE7DA;color:#1F1B16;font-family:var(--sans);padding:48px 40px 96px}
+.wrap{max-width:1480px;margin:0 auto}
+h1{font:700 40px/1.1 var(--round);letter-spacing:-.4px}
+.rat{max-width:760px;font-size:17px;line-height:1.5;color:#3B342B;margin:14px 0 8px}
+h2{font:700 26px/1.2 var(--round);margin:64px 0 6px;color:#1F1B16}
+h2 small{display:block;font:400 15px/1.4 var(--sans);color:#5E554A;margin-top:4px;max-width:900px}
+h4{font:600 15px var(--round);margin-bottom:14px;color:var(--t1)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}
+.swg{border-radius:20px;padding:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.sw{border-radius:14px;padding:12px;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;border:1px solid rgba(128,118,100,.35)}
+.sw b{font-weight:600}.sw span{font:12px var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:20px;background:#FFFDF8;border-radius:14px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #DDD3C2}th{background:#E4DCCB;font-weight:600}
+td.n{font-family:var(--mono)}
+.notes{max-width:900px;font-size:15px;line-height:1.55;color:#3B342B;margin-top:14px}
+.notes p{margin-bottom:8px}
+.type{background:#FFFDF8;border-radius:20px;padding:12px 28px;margin-top:20px}
+.tr{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:baseline;padding:16px 0;border-bottom:1px solid #DDD3C2}
+.tr:last-child{border:0}.tr .m{font:12px/1.5 var(--mono);color:#5E554A}
+.panel{border-radius:24px;padding:24px;background:var(--bg);color:var(--t1);border:1px solid rgba(128,118,100,.3)}
+.lbl{font:600 12px var(--sans);letter-spacing:.5px;text-transform:uppercase;color:var(--t2);margin:20px 0 10px}
+.row1{display:flex;gap:12px}
+/* components */
+.scan{flex:none;width:150px;height:196px;background:var(--surf);border-radius:20px;overflow:hidden;box-shadow:0 1px 0 var(--sep),0 4px 12px var(--sh)}
+.scan .th{margin:6px 6px 0;height:104px;border-radius:15px;background:var(--tint)}
+.scan .th svg{display:block;width:100%;height:100%}
+.scan .b{padding:9px 12px 0}
+.nm{font:600 14px/17px var(--round);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t1)}
+.dm{font:500 12px/16px var(--mono);color:var(--t2);margin-top:2px;white-space:nowrap;letter-spacing:-.3px}
+.ft{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.badge{font:600 11px/1 var(--round);letter-spacing:.3px;padding:5px 8px;border-radius:8px;background:var(--tint);color:var(--t2);text-transform:uppercase}
+.q{width:14px;height:14px;display:block}.q.good{fill:var(--good)}.q.check{fill:var(--chk)}.q.poor{fill:var(--poor)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:var(--surf);color:var(--t1);font:600 13px var(--round);box-shadow:0 1px 0 var(--sep),0 2px 6px var(--sh);white-space:nowrap}
+.chip i.ok{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.btns{display:flex;gap:12px}
+.btn{height:48px;padding:0 24px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font:600 17px var(--round)}
+.btn.pri{background:var(--acc);color:var(--onacc)}.btn.sec{background:var(--tint);color:var(--acct)}
+.btn.wide{width:100%}
+.seg{display:flex;background:var(--tint);border-radius:14px;padding:3px;height:40px}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;font:600 14px var(--round);color:var(--t2);border-radius:11px}
+.seg span.on{background:var(--surf);color:var(--t1);box-shadow:0 1px 3px var(--sh)}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tile{grid-column:span 2;background:var(--tint);border-radius:14px;padding:9px 12px 10px}
+.tile.w3{grid-column:span 3}
+.tile .l{font:500 12px/15px var(--sans);color:var(--t2)}
+.tile .v{font:600 20px/26px var(--round);margin-top:1px;white-space:nowrap;color:var(--t1)}
+.tile .v.num{font-family:var(--mono);font-size:18px;letter-spacing:-.5px}
+.tile .v small{font:500 12px var(--sans);color:var(--t2);letter-spacing:0}
+.tile .v.qv{display:flex;align-items:center;gap:8px;font-size:18px}
+.sp{background:var(--surf);border-radius:20px;padding:12px;max-width:380px}
+/* phone */
+.phones{display:flex;gap:40px;flex-wrap:wrap;margin-top:24px;justify-content:flex-start}
+.pw .cap{font:600 14px var(--round);margin-bottom:10px;color:#3B342B}
+.phone{width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;box-shadow:0 0 0 8px #2A241E,0 24px 50px rgba(40,30,15,.3)}
+.screen{position:absolute;inset:0;background:var(--bg);color:var(--t1);font-family:var(--sans)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:50}
+.status{position:absolute;top:0;left:0;right:0;height:54px;padding:18px 32px 0 40px;display:flex;justify-content:space-between;font:600 16px var(--sans);z-index:40}
+.sr{display:flex;gap:6px;align-items:center}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--t1);z-index:60}
+.nav{position:absolute;top:54px;left:0;right:0;height:44px;display:flex;justify-content:flex-end;align-items:center;padding:0 20px;font:600 17px var(--round);color:var(--acct)}
+.ptitle{position:absolute;top:100px;left:20px;font:700 34px/41px var(--round);letter-spacing:-.2px}
+.scrollarea{position:absolute;top:156px;left:0;right:0;bottom:0;overflow:hidden}
+.sh{display:flex;align-items:baseline;gap:8px;padding:14px 20px 10px}
+.sh .n{font:700 20px var(--round)}.sh .c{font:500 13px var(--sans);color:var(--t2)}
+.scrollarea .row{display:flex;gap:12px;padding:0 20px 8px;overflow:hidden}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(to top,var(--bg) 35%,transparent);z-index:20}
+.fab{position:absolute;bottom:36px;right:24px;width:64px;height:64px;border-radius:22px;background:var(--acc);color:var(--onacc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(30,122,60,.35);z-index:30}
+.vstage{position:absolute;left:0;right:0;top:0;height:560px}
+.vstage .scene{width:390px;height:560px;display:block}
+.dl rect{fill:var(--surf);stroke:var(--sep)}.dl text{font:600 13px ui-monospace,Menlo,monospace;fill:#1F1B16}
+.topbar,.topbar2{position:absolute;top:54px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:30}
+.topbar2{justify-content:flex-start;gap:10px}
+.topbar2 .chips{flex-wrap:nowrap;gap:6px}.topbar2 .chip{padding:0 10px;font-size:12px;height:28px}
+.rb{width:44px;height:44px;border-radius:16px;background:var(--surf);color:var(--t1);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 var(--sep),0 3px 8px var(--sh);flex:none}
+.topbar2 .rb{width:38px;height:38px;border-radius:13px}
+.tbt{height:44px;border-radius:16px;padding:0 20px;display:flex;align-items:center;background:var(--surf);font:600 16px var(--round);box-shadow:0 1px 0 var(--sep),0 3px 8px var(--sh)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:28px 28px 0 0;box-shadow:0 -8px 30px var(--sh);padding:8px 16px 40px;z-index:20}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 12px}
+.sbody{margin-top:12px}
+.sheet .tile{background:var(--tint)}
+.note2{font:400 12px/16px var(--sans);color:var(--t2);margin-top:10px}
+.cam{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#4A4136 0%,#2B251E 55%,#1A1713 100%)}
+.cam:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(243,237,226,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(243,237,226,.05) 1px,transparent 1px);background-size:48px 48px}
+.apple{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-150px 0 0 -110px;border:2px dashed #ADA396;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 14px var(--sans);color:#D8D0C2;z-index:10}
+.pc{position:absolute;left:16px;right:16px;bottom:116px;background:var(--surf);border-radius:24px;padding:16px 18px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.ph{display:flex;justify-content:space-between;font:600 15px var(--round)}.ph .num{font-family:var(--mono);color:var(--t2);font-size:14px}
+.bar{height:10px;border-radius:5px;background:var(--tint);margin:12px 0 10px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.pt{font:400 13px var(--sans);color:var(--t2)}
+.fin{position:absolute;left:16px;right:16px;bottom:44px;z-index:20}
+.fin .btn{height:56px;border-radius:20px}
+/* icons */
+.ico{display:inline-block;overflow:hidden;flex:none;line-height:0;box-shadow:0 1px 3px rgba(40,30,15,.25)}
+.ico svg{display:block}
+.icons{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:20px}
+.icn{background:#FFFDF8;border-radius:24px;padding:24px}
+.icn .big{margin-bottom:20px}.icn .row{display:flex;align-items:flex-end;gap:20px;margin-bottom:16px}
+.icn p{font-size:14px;line-height:1.45;color:#3B342B}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}
+.dd ul{list-style:none;background:#FFFDF8;border-radius:20px;padding:18px 22px}
+.dd li{font-size:15px;line-height:1.5;padding:7px 0 7px 22px;position:relative}
+.dd li:before{content:"";position:absolute;left:0;top:14px;width:10px;height:10px;border-radius:3px}
+.dd .do li:before{background:#1E7A3C}.dd .dont li:before{background:#B3402A}
+.dd h3{font:700 16px var(--round);margin-bottom:8px}
+</style></head><body><div class="wrap">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="q-good" viewBox="0 0 12 12"><circle cx="6" cy="6" r="6"/><path d="M3.2 6.2L5.2 8.2L8.9 4" fill="none" stroke="var(--surf)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="q-check" viewBox="0 0 12 12"><path d="M6 0.8L11.6 10.6Q12 11.5 11 11.5H1Q0 11.5 0.4 10.6Z"/><rect x="5.2" y="4.2" width="1.6" height="3.6" rx=".8" fill="var(--surf)"/><circle cx="6" cy="9.2" r=".9" fill="var(--surf)"/></symbol>
+<symbol id="q-poor" viewBox="0 0 12 12"><rect x="1.6" y="1.6" width="8.8" height="8.8" rx="2" transform="rotate(45 6 6)"/><path d="M4.2 4.2l3.6 3.6M7.8 4.2l-3.6 3.6" stroke="var(--surf)" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<g id="objA"><polygon points="73,22 115,44 73,66 31,44" fill="var(--f1)"/><polygon points="31,44 73,66 73,92 31,70" fill="var(--f2)"/><polygon points="73,66 115,44 115,70 73,92" fill="var(--f3)"/></g>
+<g id="objB"><polygon points="73,12 97,24 73,36 49,24" fill="var(--f1)"/><polygon points="49,24 73,36 73,90 49,78" fill="var(--f2)"/><polygon points="73,36 97,24 97,78 73,90" fill="var(--f3)"/></g>
+<g id="objC"><polygon points="73,34 125,54 73,74 21,54" fill="var(--f1)"/><polygon points="21,54 73,74 73,86 21,66" fill="var(--f2)"/><polygon points="73,74 125,54 125,66 73,86" fill="var(--f3)"/></g>
+<g id="objD"><polygon points="73,26 109,44 73,62 37,44" fill="var(--f1)"/><polygon points="37,44 73,62 73,84 37,66" fill="var(--f2)"/><polygon points="73,62 109,44 109,66 73,84" fill="var(--f3)"/></g>
+<g id="objE"><polygon points="73,38 100,50 73,62 46,50" fill="var(--f1)"/><polygon points="46,50 73,62 73,82 46,70" fill="var(--f2)"/><polygon points="73,62 100,50 100,70 73,82" fill="var(--f3)"/></g>
+<symbol id="ic1" viewBox="0 0 1024 1024">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E9A52"/><stop offset="1" stop-color="#1A6B34"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#g1)"/>
+<path fill="#F6F1E7" d="M200 400H330V620Q330 640 350 640H674Q694 640 694 620V400H824Q864 400 864 440V820Q864 860 824 860H200Q160 860 160 820V440Q160 400 200 400Z"/>
+<rect x="352" y="200" width="320" height="418" rx="48" fill="#2A241E"/>
+</symbol><symbol id="ic2" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312A23"/><stop offset="1" stop-color="#211D18"/></linearGradient>
+<clipPath id="c2"><rect x="140" y="220" width="744" height="584" rx="110"/></clipPath>
+<mask id="m2"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/><circle cx="440" cy="512" r="136" fill="#000"/></mask>
+</defs>
+<rect width="1024" height="1024" fill="url(#g2)"/>
+<g clip-path="url(#c2)">
+<rect x="100" y="200" width="340" height="624" fill="#4CD27A"/>
+<circle cx="440" cy="512" r="112" fill="#4CD27A"/>
+<rect x="464" y="200" width="440" height="624" fill="#F3EDE2" mask="url(#m2)"/>
+</g>
+</symbol><symbol id="ic3" viewBox="0 0 1024 1024">
+<defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE6D2"/><stop offset="1" stop-color="#E2D6BC"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#g3)"/>
+<path fill="#2A241E" d="M180 500H370V740Q370 764 394 764H630Q654 764 654 740V500H844Q884 500 884 540V844Q884 884 844 884H180Q140 884 140 844V540Q140 500 180 500Z"/>
+<path fill="#1E7A3C" d="M394 236Q394 150 480 150H544Q630 150 630 236V700Q630 740 590 740H434Q394 740 394 700Z"/>
+</symbol>
+</defs></svg>
+
+<h1>Direction 3: Workshop</h1>
+<p class="rat">Warm paper and birch surfaces with a single green accent, drawn as solid filled shapes with generous radii, like parts laid out on a well-kept bench. The identity carries one idea, fit: one part seating exactly into another with an even, visible gap. Light appearance is primary; dark appearance uses warm charcoal instead of black so the same bench reads at night.</p>
+
+<h2>Colour system<small>Accent refined from #30D158 to #1E7A3C in light appearance (#4CD27A in dark) so it passes 4.5:1 as text and icon colour on the paper background. Values below are measured with the WCAG 2.x relative-luminance formula.</small></h2>
+<div class="two"><div><h4>Light</h4><div class="swg" style="background:#F6F1E7"><div class="sw" style="background:#F6F1E7;color:#1F1B16"><b>Background</b><span>#F6F1E7</span></div><div class="sw" style="background:#FFFDF8;color:#1F1B16"><b>Elevated surface</b><span>#FFFDF8</span></div><div class="sw" style="background:#DDD3C2;color:#1F1B16"><b>Separator</b><span>#DDD3C2</span></div><div class="sw" style="background:#1F1B16;color:#fff"><b>Primary text</b><span>#1F1B16</span></div><div class="sw" style="background:#5E554A;color:#fff"><b>Secondary text</b><span>#5E554A</span></div><div class="sw" style="background:#1E7A3C;color:#fff"><b>Accent</b><span>#1E7A3C</span></div><div class="sw" style="background:#16652F;color:#fff"><b>Accent on surface (text)</b><span>#16652F</span></div><div class="sw" style="background:#12806A;color:#fff"><b>Quality: good</b><span>#12806A</span></div><div class="sw" style="background:#B7791F;color:#fff"><b>Quality: check</b><span>#B7791F</span></div><div class="sw" style="background:#B3402A;color:#fff"><b>Quality: poor</b><span>#B3402A</span></div></div></div><div><h4>Dark</h4><div class="swg" style="background:#211D18"><div class="sw" style="background:#211D18;color:#fff"><b>Background</b><span>#211D18</span></div><div class="sw" style="background:#2C2721;color:#fff"><b>Elevated surface</b><span>#2C2721</span></div><div class="sw" style="background:#443D34;color:#fff"><b>Separator</b><span>#443D34</span></div><div class="sw" style="background:#F3EDE2;color:#1F1B16"><b>Primary text</b><span>#F3EDE2</span></div><div class="sw" style="background:#ADA396;color:#1F1B16"><b>Secondary text</b><span>#ADA396</span></div><div class="sw" style="background:#4CD27A;color:#1F1B16"><b>Accent</b><span>#4CD27A</span></div><div class="sw" style="background:#5FD98A;color:#1F1B16"><b>Accent on surface (text)</b><span>#5FD98A</span></div><div class="sw" style="background:#3FCBA6;color:#1F1B16"><b>Quality: good</b><span>#3FCBA6</span></div><div class="sw" style="background:#E3A93B;color:#1F1B16"><b>Quality: check</b><span>#E3A93B</span></div><div class="sw" style="background:#EE7A5F;color:#1F1B16"><b>Quality: poor</b><span>#EE7A5F</span></div></div></div></div>
+<table><tr><th>Pair</th><th>Light appearance</th><th>Dark appearance</th><th>Target</th></tr>
+<tr><td>Primary text on background</td><td class="n">#1F1B16 on #F6F1E7 = 15.21:1</td><td class="n">#F3EDE2 on #211D18 = 14.38:1</td><td>7:1 or more</td></tr>
+<tr><td>Accent (text or icon) on background</td><td class="n">#1E7A3C on #F6F1E7 = 4.78:1</td><td class="n">#4CD27A on #211D18 = 8.62:1</td><td>4.5:1 or more</td></tr>
+<tr><td>Accent-on-surface text on elevated surface</td><td class="n">#16652F on #FFFDF8 = 7.03:1</td><td class="n">#5FD98A on #2C2721 = 8.30:1</td><td>4.5:1 or more</td></tr>
+<tr><td>Secondary text on background</td><td class="n">#5E554A on #F6F1E7 = 6.49:1</td><td class="n">#ADA396 on #211D18 = 6.75:1</td><td>4.5:1 or more</td></tr>
+<tr><td>Button label on accent fill</td><td class="n">#FFFFFF on #1E7A3C = 5.38:1</td><td class="n">#10261A on #4CD27A = 8.22:1</td><td>4.5:1 or more</td></tr></table>
+<div class="notes"><p><b>Accent versus Good.</b> The accent is a yellow-leaning green (#1E7A3C) used only for actions, selection and progress. The Good quality colour is a blue-leaning teal-green (#12806A) and is never used for actions. Quality is also coded by shape, so it does not depend on hue: Good is a circle with a check, Check is a triangle with an exclamation mark, Poor is a diamond with a cross. Accent is never drawn as a status dot.</p><p>Accent-on-surface text is a darker step of the accent (light) or a lighter step (dark) for small text on elevated surfaces and tinted fills.</p></div>
+
+<h2>Typography<small>System faces only; nothing is bundled. SF Rounded for names, titles and buttons; SF Pro for body and captions; SF Mono for every measurement numeral so digits align in columns.</small></h2>
+<div class="type">
+<div class="tr"><div class="m">Title<br>SF Rounded Bold 34/41</div><div style="font:700 34px/41px var(--round)">Projects</div></div>
+<div class="tr"><div class="m">Card title<br>SF Rounded Semibold 14/17</div><div style="font:600 14px/17px var(--round)">Door top edge</div></div>
+<div class="tr"><div class="m">Body<br>SF Pro Regular 17/24</div><div style="font:400 17px/24px var(--sans)">Place the object on a flat surface and orbit it slowly in three passes.</div></div>
+<div class="tr"><div class="m">Caption<br>SF Pro Medium 12/16</div><div style="font:500 12px/16px var(--sans);color:#5E554A">3 scans, last edited 27 Nov</div></div>
+<div class="tr"><div class="m">Measurement numerals<br>SF Mono Semibold 18-22, tabular</div><div style="font:600 22px/28px var(--mono);letter-spacing:-.5px">142.3 mm &nbsp; 60.1 mm &nbsp; 38.4 mm</div></div>
+</div>
+
+<h2>Components<small>Cards, chips and fills use 14 to 28 pt radii. Separation comes from a 1 px warm edge plus a soft low shadow, not from outlines.</small></h2>
+<div class="two"><div class="panel light"><h4>Light appearance</h4>
+<div class="lbl">Scan card</div><div class="row1"><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objA"/></svg></div><div class="b"><div class="nm">Door top edge</div><div class="dm">142 x 60 x 38 mm</div><div class="ft"><span class="badge">Area</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objC"/></svg></div><div class="b"><div class="nm">Box face</div><div class="dm">210 x 95 x 12 mm</div><div class="ft"><span class="badge">Object</span><svg class="q check" viewBox="0 0 12 12"><use href="#q-check"/></svg></div></div></div></div>
+<div class="lbl">Status chips</div><div class="chips"><span class="chip">62 shots</span><span class="chip"><i class="ok"></i>Tracking: normal</span><span class="chip">Pass 1 of 3</span></div>
+<div class="lbl">Buttons</div><div class="btns"><span class="btn pri">Start scan</span><span class="btn sec">Export STL</span></div>
+<div class="lbl">Segmented tabs</div><div class="seg"><span class="on">Size</span><span>Measurements</span><span>Export</span></div>
+<div class="lbl">Size panel</div><div class="sp"><div class="tiles"><div class="tile"><div class="l">Width</div><div class="v num">142.3 <small>mm</small></div></div><div class="tile"><div class="l">Depth</div><div class="v num">60.1 <small>mm</small></div></div><div class="tile"><div class="l">Height</div><div class="v num">38.4 <small>mm</small></div></div><div class="tile w3"><div class="l">Volume</div><div class="v num">214.0 <small>cm&sup3;</small></div></div><div class="tile w3"><div class="l">Scan quality</div><div class="v qv"><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg>Good</div></div></div></div></div><div class="panel dark"><h4>Dark appearance</h4>
+<div class="lbl">Scan card</div><div class="row1"><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objA"/></svg></div><div class="b"><div class="nm">Door top edge</div><div class="dm">142 x 60 x 38 mm</div><div class="ft"><span class="badge">Area</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objC"/></svg></div><div class="b"><div class="nm">Box face</div><div class="dm">210 x 95 x 12 mm</div><div class="ft"><span class="badge">Object</span><svg class="q check" viewBox="0 0 12 12"><use href="#q-check"/></svg></div></div></div></div>
+<div class="lbl">Status chips</div><div class="chips"><span class="chip">62 shots</span><span class="chip"><i class="ok"></i>Tracking: normal</span><span class="chip">Pass 1 of 3</span></div>
+<div class="lbl">Buttons</div><div class="btns"><span class="btn pri">Start scan</span><span class="btn sec">Export STL</span></div>
+<div class="lbl">Segmented tabs</div><div class="seg"><span class="on">Size</span><span>Measurements</span><span>Export</span></div>
+<div class="lbl">Size panel</div><div class="sp"><div class="tiles"><div class="tile"><div class="l">Width</div><div class="v num">142.3 <small>mm</small></div></div><div class="tile"><div class="l">Depth</div><div class="v num">60.1 <small>mm</small></div></div><div class="tile"><div class="l">Height</div><div class="v num">38.4 <small>mm</small></div></div><div class="tile w3"><div class="l">Volume</div><div class="v num">214.0 <small>cm&sup3;</small></div></div><div class="tile w3"><div class="l">Scan quality</div><div class="v qv"><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg>Good</div></div></div></div></div></div>
+
+<h2>Screens<small>390 x 844 pt. Layout is unchanged from option B; only surfaces, radii, type and colour are restyled.</small></h2>
+<div class="phones">
+<div class="pw"><div class="cap">Projects gallery (light)</div><div class="phone light"><div class="screen"><div class="status"><span>9:41</span><span class="sr"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/></svg></span></div><div class="island"></div>
+<div class="nav"><span>Select</span></div><div class="ptitle">Projects</div>
+<div class="scrollarea">
+<div class="sh"><span class="n">Garage door hook</span><span class="c">3 scans</span></div>
+<div class="row"><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objA"/></svg></div><div class="b"><div class="nm">Door top edge</div><div class="dm">142 x 60 x 38 mm</div><div class="ft"><span class="badge">Area</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objB"/></svg></div><div class="b"><div class="nm">Hook v6 test print</div><div class="dm">88 x 24 x 31 mm</div><div class="ft"><span class="badge">Object</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objC"/></svg></div><div class="b"><div class="nm">Box face</div><div class="dm">210 x 95 x 12 mm</div><div class="ft"><span class="badge">Object</span><svg class="q check" viewBox="0 0 12 12"><use href="#q-check"/></svg></div></div></div></div>
+<div class="sh"><span class="n">Dishwasher bracket</span><span class="c">2 scans</span></div>
+<div class="row"><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objD"/></svg></div><div class="b"><div class="nm">Old bracket</div><div class="dm">64 x 40 x 22 mm</div><div class="ft"><span class="badge">Object</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objE"/></svg></div><div class="b"><div class="nm">Rail clip test</div><div class="dm">31 x 12 x 9 mm</div><div class="ft"><span class="badge">Object</span><svg class="q poor" viewBox="0 0 12 12"><use href="#q-poor"/></svg></div></div></div><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objA"/></svg></div><div class="b"><div class="nm">Scan 27 Nov</div><div class="dm">120 x 80 x 45 mm</div><div class="ft"><span class="badge">Object</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div></div>
+<div class="sh"><span class="n">Unfiled</span><span class="c">1 scan</span></div>
+<div class="row"><div class="scan"><div class="th"><svg viewBox="0 0 146 104"><use href="#objB"/></svg></div><div class="b"><div class="nm">Scan 27 Nov</div><div class="dm">76 x 52 x 30 mm</div><div class="ft"><span class="badge">Area</span><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg></div></div></div></div>
+</div>
+<div class="fade"></div><div class="fab"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg></div>
+<div class="home"></div></div></div></div>
+<div class="pw"><div class="cap">Scan viewer with panel (light)</div><div class="phone light"><div class="screen"><div class="status"><span>9:41</span><span class="sr"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/></svg></span></div><div class="island"></div>
+<div class="vstage"><svg viewBox="0 0 390 560" class="scene">
+<defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE8D8"/><stop offset="1" stop-color="#E2D9C5"/></linearGradient></defs>
+<rect width="390" height="560" fill="url(#vg)"/>
+<ellipse cx="195" cy="420" rx="120" ry="26" fill="#1F1B16" opacity=".10"/>
+<polygon points="195,226 285,271 195,316 105,271" fill="#E9DFC9"/><polygon points="105,271 195,316 195,416 105,371" fill="#CDBF9F"/><polygon points="195,316 285,271 285,371 195,416" fill="#A99A78"/>
+<g fill="none" stroke="#1E7A3C" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round"><path d="M195 190 L320 252 L320 382 L195 444 L70 382 L70 252 Z"/><path d="M195 314 L195 444 M195 314 L70 252 M195 314 L320 252" opacity=".5"/></g>
+<g class="dl"><rect x="228" y="418" width="96" height="30" rx="15"/><text x="276" y="438" text-anchor="middle">142.3 mm</text>
+<rect x="62" y="418" width="88" height="30" rx="15"/><text x="106" y="438" text-anchor="middle">60.1 mm</text>
+<rect x="326" y="300" width="58" height="30" rx="15"/><text x="355" y="320" text-anchor="middle">38.4</text></g>
+</svg></div>
+<div class="topbar"><span class="rb"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span class="tbt">Door top edge</span><span class="rb"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></span></div>
+<div class="sheet"><div class="grab"></div><div class="seg"><span class="on">Size</span><span>Measurements</span><span>Export</span></div><div class="sbody"><div class="tiles"><div class="tile"><div class="l">Width</div><div class="v num">142.3 <small>mm</small></div></div><div class="tile"><div class="l">Depth</div><div class="v num">60.1 <small>mm</small></div></div><div class="tile"><div class="l">Height</div><div class="v num">38.4 <small>mm</small></div></div><div class="tile w3"><div class="l">Volume</div><div class="v num">214.0 <small>cm&sup3;</small></div></div><div class="tile w3"><div class="l">Scan quality</div><div class="v qv"><svg class="q good" viewBox="0 0 12 12"><use href="#q-good"/></svg>Good</div></div></div><div class="note2">Dimensions follow the scan's bounding box, in millimetres.</div></div></div>
+<div class="home"></div></div></div></div>
+<div class="pw"><div class="cap">Capture (dark)</div><div class="phone dark"><div class="screen"><div class="status"><span>9:41</span><span class="sr"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/></svg></span></div><div class="island"></div>
+<div class="cam"></div>
+<div class="topbar2"><span class="rb"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><div class="chips"><span class="chip">62 shots</span><span class="chip"><i class="ok"></i>Tracking: normal</span><span class="chip">Pass 1 of 3</span></div></div>
+<div class="apple"><span>Apple capture UI</span></div>
+<div class="pc"><div class="ph"><span>Pass 1 of 3: slow orbit</span><span class="num">62 / 150</span></div><div class="bar"><i style="width:41%"></i></div><div class="pt">Keep the object centred. Move slowly.</div></div>
+<div class="fin"><span class="btn pri wide">Finish</span></div>
+<div class="home"></div></div></div></div>
+</div>
+
+<h2>App icon concepts<small>Symbol only, no letters. Each at 180 px with the iOS rounded mask, then at 120, 60 and 29 px.</small></h2>
+<div class="icons"><div class="icn"><div class="big"><span class="ico" style="width:180px;height:180px;border-radius:40.3px"><svg viewBox="0 0 1024 1024" width="180" height="180"><use href="#ic1"/></svg></span></div><div class="row"><span class="ico" style="width:120px;height:120px;border-radius:26.8px"><svg viewBox="0 0 1024 1024" width="120" height="120"><use href="#ic1"/></svg></span><span class="ico" style="width:60px;height:60px;border-radius:13.4px"><svg viewBox="0 0 1024 1024" width="60" height="60"><use href="#ic1"/></svg></span><span class="ico" style="width:29px;height:29px;border-radius:6.5px"><svg viewBox="0 0 1024 1024" width="29" height="29"><use href="#ic1"/></svg></span></div><p>1. Cradle: a dark block seated in a matching notch with an even gap.</p></div><div class="icn"><div class="big"><span class="ico" style="width:180px;height:180px;border-radius:40.3px"><svg viewBox="0 0 1024 1024" width="180" height="180"><use href="#ic2"/></svg></span></div><div class="row"><span class="ico" style="width:120px;height:120px;border-radius:26.8px"><svg viewBox="0 0 1024 1024" width="120" height="120"><use href="#ic2"/></svg></span><span class="ico" style="width:60px;height:60px;border-radius:13.4px"><svg viewBox="0 0 1024 1024" width="60" height="60"><use href="#ic2"/></svg></span><span class="ico" style="width:29px;height:29px;border-radius:6.5px"><svg viewBox="0 0 1024 1024" width="29" height="29"><use href="#ic2"/></svg></span></div><p>2. Interlock: two solid halves joined by a round tab and socket with a hairline gap.</p></div><div class="icn"><div class="big"><span class="ico" style="width:180px;height:180px;border-radius:40.3px"><svg viewBox="0 0 1024 1024" width="180" height="180"><use href="#ic3"/></svg></span></div><div class="row"><span class="ico" style="width:120px;height:120px;border-radius:26.8px"><svg viewBox="0 0 1024 1024" width="120" height="120"><use href="#ic3"/></svg></span><span class="ico" style="width:60px;height:60px;border-radius:13.4px"><svg viewBox="0 0 1024 1024" width="60" height="60"><use href="#ic3"/></svg></span><span class="ico" style="width:29px;height:29px;border-radius:6.5px"><svg viewBox="0 0 1024 1024" width="29" height="29"><use href="#ic3"/></svg></span></div><p>3. Peg in section: a peg entering a hole cut in a block, gap visible on all sides.</p></div></div>
+
+<h2>Applying the direction</h2>
+<div class="dd"><ul class="do"><h3>Do</h3>
+<li>Use filled shapes with 14 pt or larger corner radii.</li>
+<li>Use the accent only for actions, selection and progress.</li>
+<li>Show every measurement in SF Mono with its unit.</li>
+<li>Pair each quality colour with its shape (circle, triangle, diamond).</li>
+<li>Leave an even hairline gap wherever one shape seats into another.</li></ul>
+<ul class="dont"><h3>Do not</h3>
+<li>Do not use pure black or pure white backgrounds.</li>
+<li>Do not use outline-only icons or thin line work.</li>
+<li>Do not use the accent for the Good quality state.</li>
+<li>Do not add gradients beyond one subtle linear gradient in the app icon.</li>
+<li>Do not put letters or the app name inside an icon.</li></ul></div>
+</div></body></html>
