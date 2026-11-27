@@ -143,13 +143,12 @@ struct ScanListView: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
-                    ForEach(section.scans) { scan in card(scan) }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                      spacing: 12) {
+                ForEach(section.scans) { scan in card(scan) }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
     }
 

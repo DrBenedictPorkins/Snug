@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// Gallery card, about 150 x 190: thumbnail, title, size or state, mode badge, quality mark.
+/// Gallery card: thumbnail, title, size or state, mode badge, quality mark.
+/// Fills the width of its grid column; the height is fixed so rows align.
 struct ScanCardView: View {
-    static let width: CGFloat = 150
-    static let height: CGFloat = 190
-    private static let thumbHeight: CGFloat = 110
+    static let height: CGFloat = 214
+    private static let thumbHeight: CGFloat = 132
 
     let scan: Scan
     var isSelecting = false
@@ -14,7 +14,8 @@ struct ScanCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             GalleryCardThumbnail(scan: scan)
-                .frame(width: Self.width, height: Self.thumbHeight)
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.thumbHeight)
                 .clipped()
                 .overlay(alignment: .topTrailing) {
                     if isSelecting { SelectionMark(isSelected: isSelected).padding(8) }
@@ -45,7 +46,8 @@ struct ScanCardView: View {
             .padding(.horizontal, 10)
             .padding(.top, 8)
         }
-        .frame(width: Self.width, height: Self.height, alignment: .topLeading)
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .themeCard()
         .overlay(

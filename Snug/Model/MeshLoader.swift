@@ -8,6 +8,7 @@ enum MeshLoadError: LocalizedError, Equatable {
     case unsupportedIndexType(String)
     case unsupportedTopology(String)
     case indexOutOfRange
+    case unsupportedUpAxis(String)
 
     var errorDescription: String? {
         switch self {
@@ -16,6 +17,7 @@ enum MeshLoadError: LocalizedError, Equatable {
         case .unsupportedIndexType(let s): "The index buffer has an unsupported type (\(s))."
         case .unsupportedTopology(let s): "The mesh uses an unsupported primitive type (\(s))."
         case .indexOutOfRange: "The index buffer refers to a vertex that does not exist."
+        case .unsupportedUpAxis(let s): "The model's up axis is not supported (\(s))."
         }
     }
 }
@@ -25,14 +27,22 @@ enum MeshLoadError: LocalizedError, Equatable {
 /// Approach as in MeshExporter: ModelIO for geometry, node transforms multiplied
 /// from the mesh up to the root, and the file's metersPerUnit supplied by the
 /// caller (ModelIO ignores it; MeshExporter.metersPerUnit(of:) reads it through
-/// RealityKit). The file's upAxis is not applied; Object Capture writes Y-up.
+/// RealityKit).
+///
+/// Output is in the viewer's frame (Y up). The stage's upAxis is read from
+/// `MDLAsset.upAxis` (ModelIO reports USD's upAxis for .usda and .usdz). A Z-up
+/// stage is rotated as RealityKit rotates it on load: -90 degrees about X, so
+/// (x, y, z) in the file becomes (x, z, -y). Verified against RealityKit's
+/// `Entity(contentsOf:)` root orientation and bounds. Y-up files are not touched.
 enum MeshLoader {
     static func load(url: URL, metersPerUnit: Double) throws -> TriangleMesh {
         let asset = MDLAsset(url: url)
         let meshes = asset.childObjects(of: MDLMesh.self).compactMap { $0 as? MDLMesh }
+        let upCorrection = meshes.isEmpty ? nil : try upAxisCorrection(asset.upAxis)
         var out = TriangleMesh()
         for mesh in meshes {
             var world = worldTransform(of: mesh)
+            if let upCorrection { world = upCorrection * world }
             let k = Float(metersPerUnit)
             world.columns.0 *= k; world.columns.1 *= k; world.columns.2 *= k
             world.columns.3 = SIMD4(world.columns.3.x * k, world.columns.3.y * k, world.columns.3.z * k, 1)
@@ -40,6 +50,20 @@ enum MeshLoader {
         }
         guard !out.triangles.isEmpty else { throw MeshLoadError.noMesh }
         return out
+    }
+
+    /// Rotation that takes a stage with up axis `up` to Y up, as RealityKit does.
+    /// nil for Y up (no change). Throws for any axis other than Y or Z (USD allows only these).
+    static func upAxisCorrection(_ up: SIMD3<Float>) throws -> simd_float4x4? {
+        switch up {
+        case [0, 1, 0]:
+            return nil
+        case [0, 0, 1]:
+            // -90 degrees about X: columns are the images of x, y, z.
+            return simd_float4x4(columns: ([1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]))
+        default:
+            throw MeshLoadError.unsupportedUpAxis("\(up.x), \(up.y), \(up.z)")
+        }
     }
 
     /// Product of transforms from the object up to the root.

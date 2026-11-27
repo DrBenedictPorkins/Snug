@@ -19,6 +19,50 @@ final class MeasureSession {
         didSet { viewer.setBoxVisible(showBox); updateLabels() }
     }
 
+    /// Colours measurements are drawn in; also used for the swatch beside each list row.
+    private(set) var regularColor = MeasureColor.defaultRegular
+    private(set) var selectedColor = MeasureColor.defaultSelected
+    /// Measurement awaiting delete confirmation after a press and hold.
+    var deleteCandidate: UUID?
+    /// An end point being dragged, with the mesh point under the finger. nil when idle or off the mesh.
+    private(set) var adjusting: (ref: HandleRef, point: SIMD3<Float>)?
+
+    /// Measurements as drawn and listed: the stored ones with the dragged end point applied.
+    var displayMeasurements: [SnugMeasurement] {
+        guard let adj = adjusting, case .measurement(let id, let end) = adj.ref,
+              let i = measurements.firstIndex(where: { $0.id == id }) else { return measurements }
+        var out = measurements
+        let m = measurements[i]
+        out[i] = SnugMeasurement(id: m.id, label: m.label,
+                                 pointA: end == .a ? adj.point : m.pointA,
+                                 pointB: end == .b ? adj.point : m.pointB)
+        return out
+    }
+
+    private var displayPending: SIMD3<Float>? {
+        if let adj = adjusting, case .pending = adj.ref { return adj.point }
+        return pending
+    }
+
+    /// Points: two taps. Faces: two taps on flat faces. Switching clears any half-made measurement.
+    var mode = MeasureMode.points {
+        didSet { if mode != oldValue { modeChanged() } }
+    }
+    private(set) var flow = FacesFlow()
+    /// Face fitting state: built once per loaded model, off the main actor.
+    enum FitterState {
+        case idle, building, ready(FaceFitter), failed
+    }
+    private(set) var fitterState = FitterState.idle
+    /// The first face of a face-to-face measurement in progress.
+    private(set) var firstFace: FaceHighlight?
+    @ObservationIgnored private var firstFaceFit: FittedFace?
+    @ObservationIgnored private var deferredTap: SIMD3<Float>?
+    @ObservationIgnored private var faceEpoch = 0
+    @ObservationIgnored private var fitTask: Task<Void, Never>?
+    /// Highlights of saved face measurements; an empty list means the refit found nothing.
+    @ObservationIgnored private var faceHighlights: [UUID: [FaceHighlight]] = [:]
+
     @ObservationIgnored let viewer = ViewerController()
     @ObservationIgnored private var scan: Scan?
     @ObservationIgnored private var modelLoaded = false
@@ -37,6 +81,11 @@ final class MeasureSession {
         guard scan.hasModel, !modelLoaded, !isLoading else { return }
         viewer.onPick = { [weak self] p in self?.pick(p) }
         viewer.onViewChange = { [weak self] in self?.updateLabels() }
+        viewer.onLongPress = { [weak self] p in self?.longPress(at: p) }
+        viewer.classifyHold = { [weak self] p in
+            self?.classifyHold(at: p) ?? ViewerController.HoldClass(handle: nil, nearMeasurement: false)
+        }
+        viewer.onAdjust = { [weak self] e in self?.adjust(e) }
         isLoading = true
         do {
             try await viewer.load(url: scan.modelURL)
@@ -45,6 +94,7 @@ final class MeasureSession {
                 extentsMM = BoxGeometry.extentsMM(min: b.min, max: b.max)
             }
             viewer.setBoxVisible(showBox)
+            buildFitter(url: scan.modelURL)
         } catch {
             loadError = "model.usdz could not be loaded: \(error.localizedDescription)"
         }
@@ -64,6 +114,10 @@ final class MeasureSession {
     }
 
     func pick(_ point: SIMD3<Float>) {
+        if mode == .faces {
+            pickFace(point)
+            return
+        }
         guard let a = pending else {
             pending = point
             refresh()
@@ -78,9 +132,87 @@ final class MeasureSession {
         refresh()
     }
 
+    func setColors(regular: MeasureColor, selected: MeasureColor) {
+        regularColor = regular
+        selectedColor = selected
+        viewer.markerColors = (regular, selected)
+    }
+
+    /// Press and hold at a view-space point: selects the nearest measurement within reach and asks for
+    /// confirmation to delete it; on the pending first point it clears the point. Elsewhere nothing happens.
+    /// Screen-space positions of every measurement's end points and of the pending point.
+    private func projectedTargets() -> (candidates: [MeasureHit.Candidate], pending: CGPoint?) {
+        var world: [SIMD3<Float>] = []
+        for m in measurements { world += [m.pointA, m.pointB] }
+        if let pending { world.append(pending) }
+        let projected = viewer.project(world)
+        let candidates = measurements.enumerated().map { i, m in
+            MeasureHit.Candidate(id: m.id, a: projected[2 * i], b: projected[2 * i + 1])
+        }
+        return (candidates, pending == nil ? nil : projected[2 * measurements.count])
+    }
+
+    /// What a hold that starts at `point` is on: a draggable end point, and whether it is near any measurement.
+    func classifyHold(at point: CGPoint) -> ViewerController.HoldClass {
+        let t = projectedTargets()
+        let selectedHandles = t.candidates.first { $0.id == selectedID }.flatMap { c -> MeasureHit.Selected? in
+            guard let m = measurements.first(where: { $0.id == c.id }), MeasureAdjust.isAdjustable(m) else { return nil }
+            return MeasureHit.Selected(id: c.id, a: c.a, b: c.b)
+        }
+        let handle = MeasureHit.handle(at: point, selected: selectedHandles, pending: t.pending)
+        let near = MeasureHit.target(at: point, candidates: t.candidates, pending: t.pending) != nil
+        return ViewerController.HoldClass(handle: handle, nearMeasurement: near || handle != nil)
+    }
+
+    /// Live drag of an end point; on release over the mesh the measurement is replaced and saved.
+    func adjust(_ event: ViewerController.AdjustEvent) {
+        switch event {
+        case .moved(let ref, let hit):
+            adjusting = hit.map { (ref, $0) }
+            refresh()
+        case .cancelled:
+            adjusting = nil
+            refresh()
+        case .ended(let ref, let hit):
+            adjusting = nil
+            if let hit {
+                switch ref {
+                case .pending:
+                    pending = hit
+                case .measurement(let id, let end):
+                    if let i = measurements.firstIndex(where: { $0.id == id }) {
+                        let m = measurements[i]
+                        measurements[i] = SnugMeasurement(id: m.id, label: m.label,
+                                                          pointA: end == .a ? hit : m.pointA,
+                                                          pointB: end == .b ? hit : m.pointB)
+                        save()
+                    }
+                }
+            }
+            refresh()
+        }
+    }
+
+    func longPress(at point: CGPoint) {
+        let t = projectedTargets()
+        let candidates = t.candidates
+        let pendingPoint = t.pending
+        switch MeasureHit.target(at: point, candidates: candidates, pending: pendingPoint) {
+        case .measurement(let id):
+            selectedID = id
+            refresh()
+            deleteCandidate = id
+        case .pending:
+            clearPending()
+        case nil:
+            break
+        }
+    }
+
     func select(_ id: UUID) {
         selectedID = (selectedID == id) ? nil : id
         refresh()
+        refreshHighlights()
     }
 
     func rename(_ id: UUID, to label: String) {
@@ -93,14 +225,157 @@ final class MeasureSession {
 
     func delete(_ id: UUID) {
         measurements.removeAll { $0.id == id }
+        faceHighlights[id] = nil
         if selectedID == id { selectedID = nil }
         save()
         refresh()
+        refreshHighlights()
     }
 
     func clearPending() {
         pending = nil
         refresh()
+    }
+
+    // MARK: Faces
+
+    private func buildFitter(url: URL) {
+        guard case .idle = fitterState else { return }
+        fitterState = .building
+        Task { [weak self] in
+            do {
+                let mpu = Double(try await MeshExporter.metersPerUnit(of: url))
+                let fitter = try await Task.detached(priority: .userInitiated) {
+                    FaceFitter(mesh: try MeshLoader.load(url: url, metersPerUnit: mpu))
+                }.value
+                self?.fitterReady(fitter)
+            } catch {
+                self?.fitterFailed()
+            }
+        }
+    }
+
+    private func fitterReady(_ fitter: FaceFitter) {
+        fitterState = .ready(fitter)
+        flow.fitterReady()
+        if let tap = deferredTap {
+            deferredTap = nil
+            runFit(tap, fitter)
+        }
+        refreshHighlights()
+    }
+
+    private func fitterFailed() {
+        fitterState = .failed
+        if deferredTap != nil {
+            deferredTap = nil
+            _ = flow.apply(.unavailable)
+        }
+    }
+
+    private func modeChanged() {
+        faceEpoch += 1
+        pending = nil
+        firstFace = nil
+        firstFaceFit = nil
+        deferredTap = nil
+        flow.reset()
+        refresh()
+        refreshHighlights()
+    }
+
+    private func pickFace(_ point: SIMD3<Float>) {
+        switch fitterState {
+        case .idle, .building:
+            deferredTap = point
+            _ = flow.apply(.notReady)
+        case .failed:
+            _ = flow.apply(.unavailable)
+        case .ready(let fitter):
+            runFit(point, fitter)
+        }
+    }
+
+    /// Fits off the main actor. Taps are handled in order.
+    private func runFit(_ point: SIMD3<Float>, _ fitter: FaceFitter) {
+        let previous = fitTask
+        let epoch = faceEpoch
+        fitTask = Task { [weak self] in
+            await previous?.value
+            let face = await Task.detached { fitter.fit(seed: SIMD3<Double>(point)) }.value
+            self?.handleFit(face, fitter: fitter, epoch: epoch)
+        }
+    }
+
+    private func handleFit(_ face: FittedFace?, fitter: FaceFitter, epoch: Int) {
+        guard epoch == faceEpoch, mode == .faces else { return }
+        let outcome: FaceTapOutcome = face.map { $0.isTooSmall ? .tooSmall : .face } ?? .noSurface
+        switch flow.apply(outcome) {
+        case .storeFirst:
+            firstFaceFit = face
+            firstFace = face.map { FaceHighlight.make($0, mesh: fitter.mesh) }
+        case .createMeasurement:
+            if let a = firstFaceFit, let b = face { createFaceMeasurement(a, b, fitter: fitter) }
+            firstFaceFit = nil
+            firstFace = nil
+        case .none:
+            break
+        }
+        refreshHighlights()
+    }
+
+    private func createFaceMeasurement(_ a: FittedFace, _ b: FittedFace, fitter: FaceFitter) {
+        let label = MeasureLabels.nextLabel(existing: measurements.map(\.label))
+        let m = SnugMeasurement(label: label, faceToFace: FaceToFace(a: a, b: b))
+        measurements.append(m)
+        faceHighlights[m.id] = [FaceHighlight.make(a, mesh: fitter.mesh), FaceHighlight.make(b, mesh: fitter.mesh)]
+        selectedID = m.id
+        save()
+        refresh()
+    }
+
+    /// Shows the face in progress and the faces of the selected face measurement. A saved measurement's
+    /// faces are refitted from its stored points; when that finds nothing only the line is shown.
+    private func refreshHighlights() {
+        var list: [FaceHighlight] = []
+        if let firstFace { list.append(firstFace) }
+        if let id = selectedID, let m = measurements.first(where: { $0.id == id }), m.kind == .faces {
+            if let cached = faceHighlights[id] {
+                list += cached
+            } else if case .ready(let fitter) = fitterState {
+                refit(m, fitter: fitter)
+            }
+        }
+        viewer.showFaceHighlights(list)
+    }
+
+    private func refit(_ m: SnugMeasurement, fitter: FaceFitter) {
+        faceHighlights[m.id] = []   // placeholder: no second refit while this one runs
+        let a = SIMD3<Double>(m.pointA), b = SIMD3<Double>(m.pointB)
+        Task { [weak self] in
+            let pair = await Task.detached { (fitter.fit(seed: a), fitter.fit(seed: b)) }.value
+            guard let self else { return }
+            if let fa = pair.0, let fb = pair.1 {
+                self.faceHighlights[m.id] = [FaceHighlight.make(fa, mesh: fitter.mesh), FaceHighlight.make(fb, mesh: fitter.mesh)]
+            }
+            self.refreshHighlights()
+        }
+    }
+
+    /// Lines for the status row: one headline, then secondary detail lines.
+    func statusLines(unit: LengthUnit) -> [String] {
+        if let e = statusError { return [e] }
+        if mode == .faces {
+            if flow.message != .tapFirst && flow.message != .tapSecond { return [flow.statusText] }
+            if flow.hasFirst { return [flow.statusText] }
+        } else if pending != nil {
+            return ["Tap the second point, or hold and drag."]
+        }
+        if let id = selectedID, let m = displayMeasurements.first(where: { $0.id == id }) {
+            return ["\(m.label): \(UnitFormat.length(mm: m.distanceMM, unit: unit))"]
+                + MeasureRowText.details(for: m, unit: unit)
+        }
+        return [mode == .faces ? flow.statusText : "Tap a point, or hold and drag for precise placement."]
     }
 
     private func save() {
@@ -114,7 +389,7 @@ final class MeasureSession {
     }
 
     private func refresh() {
-        viewer.showMarkers(measurements: measurements, pending: pending, selected: selectedID)
+        viewer.showMarkers(measurements: displayMeasurements, pending: displayPending, selected: selectedID)
     }
 }
 

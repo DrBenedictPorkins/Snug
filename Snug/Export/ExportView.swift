@@ -1,136 +1,185 @@
 import SwiftUI
 
-/// STL (mm) + USDZ + Images zip, via share sheet. Owner: export agent.
+/// Rows for STL (mm), USDZ and the images zip. Tapping a row prepares it if needed, then opens the share sheet.
+/// Logic lives in ExportLogic.
 struct ExportView: View {
     let scan: Scan
     /// True when shown as a tab body: no navigation title of its own.
     var embedded = false
 
-    @State private var isExporting = false
-    @State private var mesh: MeshExportResult?
-    @State private var zipURL: URL?
-    @State private var errorMessage: String?
+    @State private var state = ExportState()
+    @State private var shareItems: ShareItems?
+
+    private var rows: [ExportRowModel] {
+        ExportLogic.rows(hasModel: scan.hasModel, imageCount: scan.imageCount, state: state)
+    }
 
     var body: some View {
+        let rows = rows
         List {
-            Section {
-                Button {
-                    Task { await export() }
-                } label: {
-                    Text(isExporting ? "Exporting" : "Export")
-                }
-                .buttonStyle(.themePrimary)
-                .disabled(isExporting || !(scan.hasModel || scan.imageCount > 0))
-                .exportRow()
-                if isExporting {
-                    HStack {
-                        ProgressView().tint(Theme.Colors.textSecondary)
-                        Text("Exporting. Zipping images can take a while.")
-                    }
+            if rows.isEmpty {
+                Text(ExportLogic.nothingToExport)
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .exportRow()
-                }
-                if let errorMessage {
-                    Text(errorMessage).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.poor)
-                        .exportRow()
-                }
-            }
-
-            if let mesh {
-                Section("Mesh") {
-                    ShareLink(item: mesh.url) {
-                        Label(mesh.url.lastPathComponent, systemImage: "square.and.arrow.up")
-                    }
-                    .exportLink()
-                    Text(sizeText(mesh.sizeMM)).font(Theme.Fonts.numeralSmall)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .exportRow()
-                    if !mesh.isSTL {
-                        Text("STL export unavailable on this device; exported OBJ (millimetres).")
-                            .font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+            } else {
+                Section {
+                    ForEach(rows) { row in
+                        ExportRowView(row: row) { Task { await tap(row.kind) } }
                             .exportRow()
                     }
                 }
-            }
-            if mesh != nil {
-                Section("Original model (metres)") {
-                    ShareLink(item: scan.modelURL) {
-                        Label("model.usdz", systemImage: "square.and.arrow.up")
+                if rows.count > 1 {
+                    Section {
+                        Button {
+                            Task { await shareAll() }
+                        } label: {
+                            Text("Share all").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.themeSecondary)
+                        .disabled(!state.preparing.isEmpty)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     }
-                    .exportLink()
-                }
-            }
-            if let zipURL {
-                Section("Images") {
-                    ShareLink(item: zipURL) {
-                        Label(zipURL.lastPathComponent, systemImage: "square.and.arrow.up")
-                    }
-                    .exportLink()
-                }
-            }
-            if mesh != nil || zipURL != nil {
-                Section {
-                    ShareLink(items: allItems) {
-                        Label("Share all", systemImage: "square.and.arrow.up.on.square")
-                    }
-                    .exportLink()
                 }
             }
         }
         .modifier(PanelOrScreenBackground(embedded: embedded))
         .modifier(StandaloneTitle(enabled: !embedded))
+        .task(id: scan) { await refreshFromDisk() }
+        .sheet(item: $shareItems) { ShareSheet(urls: $0.urls) }
     }
 
-    private var allItems: [URL] {
-        var items: [URL] = []
-        if let mesh { items += [mesh.url, scan.modelURL] }
-        if let zipURL { items.append(zipURL) }
-        return items
+    // MARK: Actions
+
+    private func tap(_ kind: ExportKind) async {
+        switch kind {
+        case .usdz:
+            shareItems = ShareItems(urls: [scan.modelURL])
+        case .mesh:
+            if let url = await prepareMesh() { shareItems = ShareItems(urls: [url]) }
+        case .images:
+            if let url = await prepareZip() { shareItems = ShareItems(urls: [url]) }
+        }
     }
 
-    private func sizeText(_ s: SIMD3<Double>) -> String {
-        String(format: "Bounding box: %.1f x %.1f x %.1f mm", s.x, s.y, s.z)
+    private func shareAll() async {
+        async let mesh: URL? = scan.hasModel ? prepareMesh() : nil
+        async let zip: URL? = scan.imageCount > 0 ? prepareZip() : nil
+        _ = await (mesh, zip)
+        let urls = ExportLogic.availableURLs(modelURL: scan.modelURL, hasModel: scan.hasModel, state: state)
+        if !urls.isEmpty { shareItems = ShareItems(urls: urls) }
     }
 
-    private func export() async {
-        isExporting = true
-        errorMessage = nil
-        mesh = nil
-        zipURL = nil
+    /// Detects files that are already current so their rows show sizes and share at once.
+    private func refreshFromDisk() async {
         let scan = scan
-        var failures: [String] = []
-
-        if scan.hasModel {
-            do {
-                let mpu = try await MeshExporter.metersPerUnit(of: scan.modelURL)
-                mesh = try await Task.detached {
-                    try MeshExporter.exportMesh(
-                        source: scan.modelURL, name: scan.name, directory: scan.exportFolder,
-                        metersPerUnit: mpu)
-                }.value
-            } catch {
-                failures.append(error.localizedDescription)
+        let found = await Task.detached { ExportDisk.inspect(scan: scan) }.value
+        state.usdzBytes = found.usdzBytes
+        if !state.preparing.contains(.mesh) {
+            // Keep the in-memory result (it has the bounding box) when it is the same current file.
+            if let kept = state.mesh, kept.url == found.mesh?.url {
+                state.mesh = PreparedMesh(url: kept.url, isSTL: kept.isSTL, sizeMM: kept.sizeMM,
+                                          bytes: found.mesh?.bytes ?? kept.bytes)
+            } else {
+                state.mesh = found.mesh
             }
-        } else {
-            failures.append("No model.usdz in this scan; mesh not exported.")
         }
+        if !state.preparing.contains(.images) { state.zip = found.zip }
+    }
 
-        if scan.imageCount > 0 {
-            do {
-                zipURL = try await Task.detached {
-                    try MeshExporter.zipFolder(
-                        scan.imagesFolder, name: scan.name, directory: scan.exportFolder)
-                }.value
-            } catch {
-                failures.append(error.localizedDescription)
+    /// Writes the mesh unless a current one exists. Returns its URL, or nil after recording the error.
+    private func prepareMesh() async -> URL? {
+        if let mesh = state.mesh { return mesh.url }
+        guard !state.preparing.contains(.mesh) else { return nil }
+        state.preparing.insert(.mesh)
+        state.errors[.mesh] = nil
+        defer { state.preparing.remove(.mesh) }
+        let scan = scan
+        do {
+            let mpu = try await MeshExporter.metersPerUnit(of: scan.modelURL)
+            let result = try await Task.detached {
+                try MeshExporter.exportMesh(
+                    source: scan.modelURL, name: scan.name, directory: scan.exportFolder,
+                    metersPerUnit: mpu)
+            }.value
+            let bytes = ExportDisk.size(of: result.url) ?? 0
+            state.mesh = PreparedMesh(url: result.url, isSTL: result.isSTL, sizeMM: result.sizeMM, bytes: bytes)
+            return result.url
+        } catch {
+            state.errors[.mesh] = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Writes the zip unless a current one exists. Returns its URL, or nil after recording the error.
+    private func prepareZip() async -> URL? {
+        if let zip = state.zip { return zip.url }
+        guard !state.preparing.contains(.images) else { return nil }
+        state.preparing.insert(.images)
+        state.errors[.images] = nil
+        defer { state.preparing.remove(.images) }
+        let scan = scan
+        do {
+            let url = try await Task.detached {
+                try MeshExporter.zipFolder(scan.imagesFolder, name: scan.name, directory: scan.exportFolder)
+            }.value
+            state.zip = PreparedFile(url: url, bytes: ExportDisk.size(of: url) ?? 0)
+            return url
+        } catch {
+            state.errors[.images] = error.localizedDescription
+            return nil
+        }
+    }
+}
+
+struct ExportRowView: View {
+    let row: ExportRowModel
+    let action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: action) {
+                HStack(spacing: 14) {
+                    Image(systemName: row.symbol)
+                        .font(Theme.Fonts.button)
+                        .foregroundStyle(Theme.Colors.accentText)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.title)
+                            .font(Theme.Fonts.body)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                        Text(row.subtitle)
+                            .font(Theme.Fonts.caption)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                    }
+                    Spacer(minLength: 8)
+                    if row.isPreparing {
+                        ProgressView().tint(Theme.Colors.textSecondary)
+                    } else {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(Theme.Fonts.body)
+                            .foregroundStyle(Theme.Colors.accentText)
+                    }
+                }
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-        } else {
-            failures.append("No images in this scan; zip not created.")
-        }
+            .buttonStyle(.plain)
+            .allowsHitTesting(!row.isPreparing)
+            .accessibilityLabel("\(row.title), \(row.subtitle)")
 
-        errorMessage = failures.isEmpty ? nil : failures.joined(separator: "\n")
-        isExporting = false
+            if let error = row.error {
+                Text(error).font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.poor)
+                    .padding(.leading, 42)
+            }
+            if let footnote = row.footnote {
+                Text(footnote).font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+                    .padding(.leading, 42)
+            }
+        }
     }
 }
 
@@ -150,10 +199,6 @@ private struct PanelOrScreenBackground: ViewModifier {
 private extension View {
     func exportRow() -> some View {
         listRowBackground(Theme.Colors.surface).listRowSeparatorTint(Theme.Colors.separator)
-    }
-
-    func exportLink() -> some View {
-        font(Theme.Fonts.body).foregroundStyle(Theme.Colors.accentText).exportRow()
     }
 }
 

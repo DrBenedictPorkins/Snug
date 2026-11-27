@@ -158,16 +158,32 @@ struct MeasurementsTab: View {
     let session: MeasureSession
     @Binding var unit: LengthUnit
 
+    @AppStorage("measureColor") private var regularID = MeasureColor.defaultRegular.rawValue
+    @AppStorage("measureSelectedColor") private var selectedID = MeasureColor.defaultSelected.rawValue
     @State private var renameID: UUID?
     @State private var renameText = ""
+    @State private var pickingRole: MeasureColor.Role?
+
+    private var regular: MeasureColor { MeasureColor(rawValue: regularID) ?? .defaultRegular }
+    private var selected: MeasureColor { MeasureColor(rawValue: selectedID) ?? .defaultSelected }
+
+    private func choose(_ color: MeasureColor, for role: MeasureColor.Role) {
+        let next = MeasureColor.applying(color, to: role, regular: regular, selected: selected)
+        regularID = next.regular.rawValue
+        selectedID = next.selected.rawValue
+    }
 
     var body: some View {
         List {
             if scan.hasModel {
                 Section {
+                    ThemeSegmented(options: MeasureMode.allCases,
+                                   selection: Binding(get: { session.mode }, set: { session.mode = $0 }),
+                                   title: { $0.title }, label: "Mode")
+                        .panelRow().listRowSeparator(.hidden)
                     UnitPicker(unit: $unit).panelRow().listRowSeparator(.hidden)
-                    HStack {
-                        Text(statusText).font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textSecondary)
+                    HStack(alignment: .top) {
+                        statusView
                         Spacer()
                         if session.pending != nil {
                             Button("Clear point") { session.clearPending() }
@@ -176,6 +192,7 @@ struct MeasurementsTab: View {
                         }
                     }
                     .panelRow()
+                    colourRow.panelRow()
                 }
             }
             Section {
@@ -183,16 +200,34 @@ struct MeasurementsTab: View {
                     Text("No measurements.").font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textSecondary)
                         .panelRow()
                 }
-                ForEach(session.measurements) { m in
-                    HStack {
-                        Text(m.label).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textPrimary)
-                        Spacer()
-                        Text(UnitFormat.length(mm: m.distanceMM, unit: unit))
-                            .font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textPrimary)
+                ForEach(session.displayMeasurements) { m in
+                    let row = MeasureRowText.model(for: m, unit: unit)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            MeasureSwatch(color: m.id == session.selectedID ? session.selectedColor : session.regularColor,
+                                          size: 14)
+                            Image(systemName: row.glyph)
+                                .font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+                                .accessibilityHidden(true)
+                            Text(row.label).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textPrimary)
+                            Spacer()
+                            Text(row.distance)
+                                .font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textPrimary)
+                        }
+                        ForEach(row.details, id: \.self) { line in
+                            Text(line).font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+                        }
                     }
                     .contentShape(Rectangle())
                     .panelRow(m.id == session.selectedID ? Theme.Colors.fill : Theme.Colors.surface)
                     .onTapGesture { session.select(m.id) }
+                    .contextMenu {
+                        Button("Rename", systemImage: "pencil") {
+                            renameText = m.label
+                            renameID = m.id
+                        }
+                        Button("Delete", systemImage: "trash", role: .destructive) { session.deleteCandidate = m.id }
+                    }
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) { session.delete(m.id) } label: { Text("Delete") }
                         Button {
@@ -203,7 +238,12 @@ struct MeasurementsTab: View {
                 }
             }
         }
-.alert("Rename", isPresented: Binding(
+        .onChange(of: regularID, initial: true) { _, _ in session.setColors(regular: regular, selected: selected) }
+        .onChange(of: selectedID) { _, _ in session.setColors(regular: regular, selected: selected) }
+        .sheet(item: $pickingRole) { role in
+            MeasureColorSheet(role: role, regular: regular, selected: selected) { choose($0, for: role) }
+        }
+        .alert("Rename", isPresented: Binding(
             get: { renameID != nil }, set: { if !$0 { renameID = nil } })) {
             TextField("Label", text: $renameText)
             Button("Cancel", role: .cancel) {}
@@ -213,12 +253,94 @@ struct MeasurementsTab: View {
         }
     }
 
-    private var statusText: String {
-        if let e = session.statusError { return e }
-        if session.pending != nil { return "Tap the second point." }
-        if let id = session.selectedID, let m = session.measurements.first(where: { $0.id == id }) {
-            return "\(m.label): \(UnitFormat.length(mm: m.distanceMM, unit: unit))"
+    /// Two buttons, each opening the preset list for its role.
+    private var colourRow: some View {
+        HStack(spacing: 12) {
+            Text("Colours").font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textSecondary)
+            Spacer()
+            ForEach([MeasureColor.Role.regular, .selected]) { role in
+                Button {
+                    pickingRole = role
+                } label: {
+                    HStack(spacing: 6) {
+                        MeasureSwatch(color: role == .regular ? regular : selected, size: 16)
+                        Text(role.title).font(Theme.Fonts.cardTitle).foregroundStyle(Theme.Colors.accentText)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 36)
+                    .background(Theme.Colors.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(role.title) colour: \((role == .regular ? regular : selected).displayName)")
+            }
         }
-        return "Tap two points on the surface."
+    }
+
+    /// Headline in the monospaced face, then secondary detail lines.
+    private var statusView: some View {
+        let lines = session.statusLines(unit: unit)
+        return VStack(alignment: .leading, spacing: 2) {
+            if let first = lines.first {
+                Text(first).font(Theme.Fonts.numeralSmall).foregroundStyle(Theme.Colors.textSecondary)
+            }
+            ForEach(Array(lines.dropFirst()), id: \.self) { line in
+                Text(line).font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
+            }
+        }
+    }
+}
+
+/// Filled circle in a measurement colour with a separator-coloured edge, visible on both appearances.
+struct MeasureSwatch: View {
+    let color: MeasureColor
+    var size: CGFloat = 18
+
+    var body: some View {
+        Circle()
+            .fill(Color(uiColor: color.uiColor))
+            .frame(width: size, height: size)
+            .overlay(Circle().strokeBorder(Theme.Colors.separator, lineWidth: 1.5))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Preset list for one role: swatch, name and a check on the current colour.
+struct MeasureColorSheet: View {
+    let role: MeasureColor.Role
+    let regular: MeasureColor
+    let selected: MeasureColor
+    let choose: (MeasureColor) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    private var current: MeasureColor { role == .regular ? regular : selected }
+
+    var body: some View {
+        NavigationStack {
+            List(MeasureColor.allCases) { color in
+                Button {
+                    choose(color)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        MeasureSwatch(color: color, size: 24)
+                        Text(color.displayName).font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textPrimary)
+                        Spacer()
+                        if color == current {
+                            Image(systemName: "checkmark").font(Theme.Fonts.button).foregroundStyle(Theme.Colors.accentText)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(color == current ? .isSelected : [])
+                .listRowBackground(Theme.Colors.surface)
+                .listRowSeparatorTint(Theme.Colors.separator)
+            }
+            .themeBackground()
+            .navigationTitle(role == .regular ? "Line colour" : "Selected colour")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
     }
 }

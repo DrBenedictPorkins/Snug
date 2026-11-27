@@ -26,8 +26,11 @@ struct ScanViewerScreen: View {
     @State private var reconstructing = false
     @State private var actionError: String?
 
-    init(scan: Scan, tab: ViewerTab = .size, detent: PanelDetent = .half) {
+    init(scan: Scan, tab: ViewerTab = .size, detent: PanelDetent = .half, mode: MeasureMode = .points) {
         pushed = scan
+        let session = MeasureSession()
+        session.mode = mode
+        _session = State(initialValue: session)
         _tab = State(initialValue: tab)
         _detent = State(initialValue: detent)
     }
@@ -67,10 +70,28 @@ struct ScanViewerScreen: View {
         } message: {
             Text("The images, model and measurements are removed from this iPhone.")
         }
+        .alert(deleteTitle, isPresented: Binding(get: { session.deleteCandidate != nil },
+                                                  set: { if !$0 { session.deleteCandidate = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let id = session.deleteCandidate { session.delete(id) }
+                session.deleteCandidate = nil
+            }
+            Button("Cancel", role: .cancel) { session.deleteCandidate = nil }
+        } message: { Text(deleteMessage) }
         .alert("Not completed", isPresented: Binding(get: { actionError != nil },
                                                       set: { if !$0 { actionError = nil } })) {
             Button("OK") {}
         } message: { Text(actionError ?? "") }
+    }
+
+    private var candidate: SnugMeasurement? {
+        session.measurements.first { $0.id == session.deleteCandidate }
+    }
+
+    private var deleteTitle: String { "Delete measurement \(candidate?.label ?? "")?" }
+
+    private var deleteMessage: String {
+        candidate.map { UnitFormat.length(mm: $0.distanceMM, unit: unit) } ?? ""
     }
 
     // MARK: Viewer

@@ -113,6 +113,9 @@ private struct CaptureSessionView: View {
     var onCompleted: () -> Void
 
     @State private var model = CaptureModel()
+    /// While capturing, Finish and New Pass stay hidden so they do not cover the
+    /// capture view. A tap on the screen shows them; a tap outside them hides them.
+    @State private var showCaptureControls = false
 
     var body: some View {
         ZStack {
@@ -122,14 +125,26 @@ private struct CaptureSessionView: View {
             } else {
                 Color.black.ignoresSafeArea()
             }
+            if model.state == .capturing {
+                // Only present while capturing, so the bounding-box drag in the
+                // detecting state still reaches ObjectCaptureView.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { showCaptureControls.toggle() }
+                    .accessibilityLabel(showCaptureControls ? "Hide controls" : "Show controls")
+                    .accessibilityAddTraits(.isButton)
+            }
             overlay
         }
+        .animation(.easeInOut(duration: 0.2), value: showCaptureControls)
         // The camera feed is always dark: Theme colours resolve to their dark values
         // for this subtree only; nothing outside it is affected.
         .environment(\.colorScheme, .dark)
         .keepScreenAwake()
         .task { model.start(scan: scan) }
         .onChange(of: model.state) { _, state in
+            if state != .capturing { showCaptureControls = false }
             if state == .completed {
                 model.stop()
                 onCompleted()
@@ -178,13 +193,19 @@ private struct CaptureSessionView: View {
             Button("Start Capture") { model.session?.startCapturing() }
                 .buttonStyle(.themePrimary)
         case .capturing:
-            HStack(spacing: 16) {
-                if model.userCompletedPass {
-                    Button("New Pass") { model.session?.beginNewScanPass() }
+            if showCaptureControls {
+                HStack(spacing: 16) {
+                    if model.userCompletedPass {
+                        Button("New Pass") {
+                            model.session?.beginNewScanPass()
+                            showCaptureControls = false
+                        }
                         .buttonStyle(.themeSecondary)
+                    }
+                    Button("Finish") { model.session?.finish() }
+                        .buttonStyle(.themePrimary)
                 }
-                Button("Finish") { model.session?.finish() }
-                    .buttonStyle(.themePrimary)
+                .transition(.opacity)
             }
         case .finishing, .completed:
             VStack {
@@ -410,11 +431,11 @@ private struct CaptureGuidance: View {
             return "Drag the box edges to fit the object, then tap Start Capture."
         case .capturing:
             if model.userCompletedPass {
-                return "Pass complete. Tap Finish, or New Pass for another height."
+                return "Pass complete. Tap the screen for Finish, or New Pass for another height."
             }
             return mode == .object
-                ? "Walk slowly around the object. Shots are taken automatically (\(model.shots) so far)."
-                : "Sweep slowly across the surface and around the part. Shots are taken automatically (\(model.shots) so far)."
+                ? "Walk slowly around the object. Shots are taken automatically (\(model.shots) so far). Tap the screen for Finish."
+                : "Sweep slowly across the surface and around the part. Shots are taken automatically (\(model.shots) so far). Tap the screen for Finish."
         case .finishing, .completed:
             return "Saving shots."
         case .failed:
