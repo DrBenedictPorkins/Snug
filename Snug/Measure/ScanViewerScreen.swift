@@ -193,7 +193,9 @@ struct ScanViewerScreen: View {
     }
 
     private func dragGesture(heights: [PanelDetent: CGFloat]) -> some Gesture {
-        DragGesture(minimumDistance: 4)
+        // Global space: the grabber moves with the panel, so a translation measured in its own
+        // space shrinks as the panel follows the finger and the height oscillates.
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .updating($dragOffset) { value, state, _ in state = value.translation.height }
             .onEnded { value in
                 let current = (heights[detent] ?? 0) - value.predictedEndTranslation.height

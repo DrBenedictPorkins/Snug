@@ -217,7 +217,7 @@ extension MeasureHit {
 
 /// Placement of the magnifier relative to the finger.
 enum LoupeGeometry {
-    static let diameter: CGFloat = 120
+    static let diameter: CGFloat = 180
     /// Space between the finger and the loupe.
     static let gap: CGFloat = 28
     static let margin: CGFloat = 4

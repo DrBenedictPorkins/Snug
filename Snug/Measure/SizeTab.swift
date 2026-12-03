@@ -196,11 +196,13 @@ struct MeasurementsTab: View {
                 }
             }
             Section {
-                if session.measurements.isEmpty {
-                    Text("No measurements.").font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textSecondary)
+                let listed = MeasureList.visible(session.displayMeasurements, mode: session.mode)
+                if listed.isEmpty {
+                    Text(MeasureList.emptyText(mode: session.mode))
+                        .font(Theme.Fonts.body).foregroundStyle(Theme.Colors.textSecondary)
                         .panelRow()
                 }
-                ForEach(session.displayMeasurements) { m in
+                ForEach(listed) { m in
                     let row = MeasureRowText.model(for: m, unit: unit)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {

@@ -17,6 +17,12 @@ struct ReconstructionView: View {
     @State private var model = ReconstructionModel()
     /// Defaults on for Area scans, off for Object scans.
     @State private var keepSurroundings: Bool
+    @State private var highSensitivity = false
+    @State private var photosInOrder = false
+    @State private var zipping = false
+    @State private var zipError: String?
+    @State private var shareItems: ShareItems?
+    @State private var showMacInfo = false
 
     init(scan: Scan, onDone: @escaping () -> Void) {
         self.scan = scan
@@ -35,6 +41,25 @@ struct ReconstructionView: View {
         .themedScreen()
     }
 
+    private func start() {
+        model.start(scan: scan, keepSurroundings: keepSurroundings,
+                    highSensitivity: highSensitivity, photosInOrder: photosInOrder)
+    }
+
+    /// Zips the photos (or reuses a current zip) and opens the share sheet.
+    private func exportForMac() async {
+        zipping = true
+        zipError = nil
+        defer { zipping = false }
+        let scan = scan
+        do {
+            let url = try await Task.detached { try ExportDisk.imagesZip(scan: scan) }.value
+            shareItems = ShareItems(urls: [url])
+        } catch {
+            zipError = "The photos could not be zipped. \(error.localizedDescription)"
+        }
+    }
+
     @ViewBuilder
     private var content: some View {
         VStack(spacing: 20) {
@@ -50,11 +75,47 @@ struct ReconstructionView: View {
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .multilineTextAlignment(.center)
+                Toggle("High sensitivity", isOn: $highSensitivity)
+                    .tint(Theme.Colors.accent)
+                    .padding(.horizontal)
+                Text("Searches harder for matching detail. For objects with little surface texture.")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
+                Toggle("Photos in order", isOn: $photosInOrder)
+                    .tint(Theme.Colors.accent)
+                    .padding(.horizontal)
+                Text("Treats each photo as taken next to the one before it.")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.center)
                 HStack {
                     Button("Close", action: onDone)
                         .buttonStyle(.themeSecondary)
-                    Button("Reconstruct") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
+                    Button("Reconstruct") { start() }
                         .buttonStyle(.themePrimary)
+                }
+                .disabled(zipping)
+                if zipping {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(Theme.Colors.textSecondary)
+                        Text(ExportLogic.imagesSubtitle(count: scan.imageCount, zip: nil, isPreparing: true))
+                            .font(Theme.Fonts.body)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                    }
+                } else {
+                    Button("Export for Mac reconstruction") { Task { await exportForMac() } }
+                        .buttonStyle(.themeSecondary)
+                        .disabled(scan.imageCount == 0)
+                }
+                Button("Why reconstruct on a Mac?") { showMacInfo = true }
+                    .font(Theme.Fonts.caption)
+                    .foregroundStyle(Theme.Colors.accentText)
+                if let zipError {
+                    Text(zipError)
+                        .font(Theme.Fonts.caption)
+                        .foregroundStyle(Theme.Colors.poor)
+                        .multilineTextAlignment(.center)
                 }
             case .running:
                 ProgressView(value: model.fraction)
@@ -81,12 +142,12 @@ struct ReconstructionView: View {
             case .complete:
                 ProgressView().tint(Theme.Colors.accent)
             case .failed(let message):
-                Text("Reconstruction failed: \(message)")
+                Text(message)
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.poor)
                     .multilineTextAlignment(.center)
                 HStack {
-                    Button("Retry") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
+                    Button("Retry") { start() }
                         .buttonStyle(.themeSecondary)
                     Button("Close", action: onDone)
                         .buttonStyle(.themePrimary)
@@ -95,7 +156,7 @@ struct ReconstructionView: View {
                 Text("Reconstruction cancelled.")
                     .font(Theme.Fonts.body)
                 HStack {
-                    Button("Restart") { model.start(scan: scan, keepSurroundings: keepSurroundings) }
+                    Button("Restart") { start() }
                         .buttonStyle(.themeSecondary)
                     Button("Close", action: onDone)
                         .buttonStyle(.themePrimary)
@@ -104,6 +165,8 @@ struct ReconstructionView: View {
         }
         .padding()
         .keepScreenAwake()
+        .sheet(item: $shareItems) { ShareSheet(urls: $0.urls) }
+        .sheet(isPresented: $showMacInfo) { MacReconstructionInfo() }
         .onChange(of: model.phase) { _, phase in
             if phase == .complete { onDone() }
         }

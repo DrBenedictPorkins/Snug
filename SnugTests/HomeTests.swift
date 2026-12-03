@@ -22,7 +22,8 @@ final class HomeTests: XCTestCase {
     }
 
     func testActions() {
-        XCTAssertEqual(ScanRowInfo.actions(hasModel: true, imageCount: 10), [.viewMeasure, .export, .delete])
+        XCTAssertEqual(ScanRowInfo.actions(hasModel: true, imageCount: 10), [.viewMeasure, .reconstructAgain, .export, .delete])
+        XCTAssertEqual(ScanRowInfo.actions(hasModel: true, imageCount: 0), [.viewMeasure, .export, .delete])
         XCTAssertEqual(ScanRowInfo.actions(hasModel: false, imageCount: 10), [.reconstruct, .export, .delete])
         XCTAssertEqual(ScanRowInfo.actions(hasModel: false, imageCount: 0), [.export, .delete])
     }

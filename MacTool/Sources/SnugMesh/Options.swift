@@ -13,7 +13,9 @@ public struct ReconOptions: Equatable, Sendable {
     public var detail: DetailLevel = .full
     public var outputDirectory: String?
     public var ordering: Ordering = .unordered
-    public var sensitivity: Sensitivity = .normal
+    public var sensitivity: Sensitivity = .high
+    /// Required on the command line: --keep-surroundings or --no-background.
+    public var keepSurroundings: Bool
 }
 
 public enum ParseError: Error, Equatable, CustomStringConvertible {
@@ -23,6 +25,8 @@ public enum ParseError: Error, Equatable, CustomStringConvertible {
     case invalidValue(flag: String, value: String)
     case unknownOption(String)
     case extraArgument(String)
+    case missingBackgroundChoice
+    case conflictingBackgroundChoice
 
     public var description: String {
         switch self {
@@ -32,18 +36,23 @@ public enum ParseError: Error, Equatable, CustomStringConvertible {
         case .invalidValue(let f, let v): return "invalid value '\(v)' for \(f)"
         case .unknownOption(let o): return "unknown option \(o)"
         case .extraArgument(let a): return "unexpected argument '\(a)'"
+        case .missingBackgroundChoice: return "pass --keep-surroundings or --no-background"
+        case .conflictingBackgroundChoice: return "pass only one of --keep-surroundings and --no-background"
         }
     }
 }
 
 public let usageText = """
-USAGE: snug-recon <images-folder-or-zip> [options]
+USAGE: snug-recon <images-folder-or-zip> (--keep-surroundings | --no-background) [options]
 
 OPTIONS:
   --detail <level>        full | raw | medium | reduced | preview (default: full)
   --out <dir>             Output directory (default: ./snug-recon-out)
   --ordering <mode>       unordered | sequential (default: unordered)
-  --sensitivity <mode>    normal | high (default: normal)
+  --sensitivity <mode>    normal | high (default: high)
+  --keep-surroundings     Keep the background (area scans).
+  --no-background         Remove the background (object scans).
+                          One of these two is required.
   -h, --help              Show this help
 
 OUTPUT:
@@ -53,7 +62,8 @@ OUTPUT:
 
 public func parseArguments(_ args: [String]) throws -> ReconOptions {
     var input: String?
-    var opts = ReconOptions(input: "")
+    var opts = ReconOptions(input: "", keepSurroundings: false)
+    var background: Bool?
     var i = 0
     func value(_ flag: String) throws -> String {
         i += 1
@@ -79,6 +89,10 @@ public func parseArguments(_ args: [String]) throws -> ReconOptions {
             let v = try value(a)
             guard let s = Sensitivity(rawValue: v) else { throw ParseError.invalidValue(flag: a, value: v) }
             opts.sensitivity = s
+        case "--keep-surroundings", "--no-background":
+            let keep = a == "--keep-surroundings"
+            if let background, background != keep { throw ParseError.conflictingBackgroundChoice }
+            background = keep
         default:
             if a.hasPrefix("-") && a.count > 1 { throw ParseError.unknownOption(a) }
             if input != nil { throw ParseError.extraArgument(a) }
@@ -87,6 +101,8 @@ public func parseArguments(_ args: [String]) throws -> ReconOptions {
         i += 1
     }
     guard let input else { throw ParseError.missingInput }
+    guard let background else { throw ParseError.missingBackgroundChoice }
     opts.input = input
+    opts.keepSurroundings = background
     return opts
 }

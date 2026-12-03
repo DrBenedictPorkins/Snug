@@ -19,18 +19,20 @@ Binary: `.build/release/snug-recon`.
 ```
 snug-recon <images-folder-or-zip> [--detail full|raw|medium|reduced|preview]
            [--out <dir>] [--ordering unordered|sequential]
+           (--keep-surroundings | --no-background)
            [--sensitivity normal|high]
 ```
 
-Defaults: `--detail full`, `--out ./snug-recon-out`, `--ordering unordered`, `--sensitivity normal`.
+Defaults: `--detail full`, `--out ./snug-recon-out`, `--ordering unordered`, `--sensitivity high`.
+Background has no default: pass `--keep-surroundings` (area scans) or `--no-background` (object scans).
 
 A `.zip` input (the app's `<scan>_Images.zip`) is extracted with `ditto -x -k` into a
 temporary directory. The first folder containing images is used. The directory is removed on exit.
 
 ```
-snug-recon ~/Downloads/block_Images.zip --out ~/scans/block
-snug-recon ~/scans/block/Images --detail raw --sensitivity high --out ~/scans/block_raw
-snug-recon block_Images.zip --detail reduced --out ./reduced
+snug-recon ~/Downloads/block_Images.zip --no-background --out ~/scans/block
+snug-recon ~/scans/block/Images --no-background --detail raw --sensitivity high --out ~/scans/block_raw
+snug-recon block_Images.zip --no-background --detail reduced --out ./reduced
 ```
 
 Use `--ordering sequential` only if the capture order is known to be continuous.
@@ -50,7 +52,7 @@ Exit status: 0 success, 1 runtime or reconstruction error, 2 argument error.
 SPEC.md, "Accuracy test", step 3: the same images are reconstructed twice and compared.
 
 1. Phone: on-device reconstruction (`.reduced`), measured in the app.
-2. Mac: `snug-recon <scan>_Images.zip --detail full --out <dir>`, then measure the same
+2. Mac: `snug-recon <scan>_Images.zip --no-background --detail full --out <dir>` (`--keep-surroundings` for an area scan), then measure the same
    reference dimensions on `model_full_mm.stl` in a mesh tool.
 3. Optionally run `--detail reduced` on the Mac to separate a detail-level effect from a hardware effect.
 4. Compare each against the caliper values, per dimension and per mode (Object, Area).

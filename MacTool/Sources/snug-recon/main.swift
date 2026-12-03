@@ -85,9 +85,10 @@ case .raw: .raw
 var config = PhotogrammetrySession.Configuration()
 config.sampleOrdering = options.ordering == .sequential ? .sequential : .unordered
 config.featureSensitivity = options.sensitivity == .high ? .high : .normal
+config.isObjectMaskingEnabled = !options.keepSurroundings
 
 log("images: \(imageFolder.path)")
-log("detail: \(detailName), ordering: \(options.ordering.rawValue), sensitivity: \(options.sensitivity.rawValue)")
+log("detail: \(detailName), ordering: \(options.ordering.rawValue), sensitivity: \(options.sensitivity.rawValue), keep surroundings: \(options.keepSurroundings)")
 
 let session: PhotogrammetrySession
 do {

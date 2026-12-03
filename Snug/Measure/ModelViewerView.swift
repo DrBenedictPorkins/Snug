@@ -16,7 +16,7 @@ final class MeasureSession {
     /// Screen positions (view space) of the width, depth and height labels; nil when not projectable.
     var labelPoints: [CGPoint?] = [nil, nil, nil]
     var showBox = true {
-        didSet { viewer.setBoxVisible(showBox); updateLabels() }
+        didSet { made?.setBoxVisible(showBox); updateLabels() }
     }
 
     /// Colours measurements are drawn in; also used for the swatch beside each list row.
@@ -63,7 +63,17 @@ final class MeasureSession {
     /// Highlights of saved face measurements; an empty list means the refit found nothing.
     @ObservationIgnored private var faceHighlights: [UUID: [FaceHighlight]] = [:]
 
-    @ObservationIgnored let viewer = ViewerController()
+    /// Created on first use, not in init: SwiftUI builds the screen's initial state value again whenever the
+    /// screen struct is re-created and discards it. A viewer made there is a second RealityKit view with no
+    /// size and no window, and while one exists RealityKit stops drawing the visible one.
+    var viewer: ViewerController {
+        if let made { return made }
+        let v = ViewerController()
+        made = v
+        return v
+    }
+    /// The viewer if one exists. State changes on a session that never showed a model must not create one.
+    @ObservationIgnored private var made: ViewerController?
     @ObservationIgnored private var scan: Scan?
     @ObservationIgnored private var modelLoaded = false
 
@@ -94,6 +104,7 @@ final class MeasureSession {
                 extentsMM = BoxGeometry.extentsMM(min: b.min, max: b.max)
             }
             viewer.setBoxVisible(showBox)
+            viewer.markerColors = (regularColor, selectedColor)
             buildFitter(url: scan.modelURL)
         } catch {
             loadError = "model.usdz could not be loaded: \(error.localizedDescription)"
@@ -106,7 +117,7 @@ final class MeasureSession {
     /// Re-projects the three box-edge midpoints. Only writes when a value changed.
     func updateLabels() {
         var next: [CGPoint?] = [nil, nil, nil]
-        if showBox, let b = viewer.worldBounds {
+        if showBox, let viewer = made, let b = viewer.worldBounds {
             let a = BoxGeometry.labelAnchors(min: b.min, max: b.max)
             next = viewer.project([a.width, a.depth, a.height])
         }
@@ -135,7 +146,7 @@ final class MeasureSession {
     func setColors(regular: MeasureColor, selected: MeasureColor) {
         regularColor = regular
         selectedColor = selected
-        viewer.markerColors = (regular, selected)
+        made?.markerColors = (regular, selected)
     }
 
     /// Press and hold at a view-space point: selects the nearest measurement within reach and asks for
@@ -325,7 +336,7 @@ final class MeasureSession {
     }
 
     private func createFaceMeasurement(_ a: FittedFace, _ b: FittedFace, fitter: FaceFitter) {
-        let label = MeasureLabels.nextLabel(existing: measurements.map(\.label))
+        let label = MeasureLabels.nextLabel(existing: measurements.map(\.label), mode: .faces)
         let m = SnugMeasurement(label: label, faceToFace: FaceToFace(a: a, b: b))
         measurements.append(m)
         faceHighlights[m.id] = [FaceHighlight.make(a, mesh: fitter.mesh), FaceHighlight.make(b, mesh: fitter.mesh)]
@@ -346,7 +357,7 @@ final class MeasureSession {
                 refit(m, fitter: fitter)
             }
         }
-        viewer.showFaceHighlights(list)
+        made?.showFaceHighlights(list)
     }
 
     private func refit(_ m: SnugMeasurement, fitter: FaceFitter) {
@@ -389,7 +400,7 @@ final class MeasureSession {
     }
 
     private func refresh() {
-        viewer.showMarkers(measurements: displayMeasurements, pending: displayPending, selected: selectedID)
+        made?.showMarkers(measurements: displayMeasurements, pending: displayPending, selected: selectedID)
     }
 }
 

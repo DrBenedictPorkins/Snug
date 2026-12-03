@@ -76,27 +76,47 @@ final class SnugMeshTests: XCTestCase {
     }
 
     func testParseDefaults() throws {
-        let o = try parseArguments(["scan.zip"])
+        let o = try parseArguments(["scan.zip", "--no-background"])
         XCTAssertEqual(o.input, "scan.zip")
         XCTAssertEqual(o.detail, .full)
         XCTAssertNil(o.outputDirectory)
         XCTAssertEqual(o.ordering, .unordered)
+        XCTAssertEqual(o.sensitivity, .high)
+        XCTAssertFalse(o.keepSurroundings)
+    }
+
+    func testParseKeepSurroundings() throws {
+        let o = try parseArguments(["scan.zip", "--keep-surroundings"])
+        XCTAssertTrue(o.keepSurroundings)
+    }
+
+    func testParseBackgroundChoiceRequired() {
+        XCTAssertThrowsError(try parseArguments(["scan.zip"])) {
+            XCTAssertEqual($0 as? ParseError, .missingBackgroundChoice)
+        }
+        XCTAssertThrowsError(try parseArguments(["scan.zip", "--keep-surroundings", "--no-background"])) {
+            XCTAssertEqual($0 as? ParseError, .conflictingBackgroundChoice)
+        }
+    }
+
+    func testParseSensitivityNormal() throws {
+        let o = try parseArguments(["scan.zip", "--no-background", "--sensitivity", "normal"])
         XCTAssertEqual(o.sensitivity, .normal)
     }
 
     func testParseAllOptions() throws {
-        let o = try parseArguments(["--detail", "raw", "imgs", "--out", "/o", "--ordering", "sequential", "--sensitivity", "high"])
-        XCTAssertEqual(o, ReconOptions(input: "imgs", detail: .raw, outputDirectory: "/o", ordering: .sequential, sensitivity: .high))
+        let o = try parseArguments(["--detail", "raw", "imgs", "--out", "/o", "--ordering", "sequential", "--sensitivity", "high", "--keep-surroundings"])
+        XCTAssertEqual(o, ReconOptions(input: "imgs", detail: .raw, outputDirectory: "/o", ordering: .sequential, sensitivity: .high, keepSurroundings: true))
     }
 
     func testParseErrors() {
         XCTAssertThrowsError(try parseArguments([])) { XCTAssertEqual($0 as? ParseError, .missingInput) }
-        XCTAssertThrowsError(try parseArguments(["a", "--detail"])) { XCTAssertEqual($0 as? ParseError, .missingValue("--detail")) }
-        XCTAssertThrowsError(try parseArguments(["a", "--detail", "ultra"])) {
+        XCTAssertThrowsError(try parseArguments(["a", "--no-background", "--detail"])) { XCTAssertEqual($0 as? ParseError, .missingValue("--detail")) }
+        XCTAssertThrowsError(try parseArguments(["a", "--detail", "ultra", "--no-background"])) {
             XCTAssertEqual($0 as? ParseError, .invalidValue(flag: "--detail", value: "ultra"))
         }
-        XCTAssertThrowsError(try parseArguments(["a", "--bogus"])) { XCTAssertEqual($0 as? ParseError, .unknownOption("--bogus")) }
-        XCTAssertThrowsError(try parseArguments(["a", "b"])) { XCTAssertEqual($0 as? ParseError, .extraArgument("b")) }
+        XCTAssertThrowsError(try parseArguments(["a", "--bogus", "--no-background"])) { XCTAssertEqual($0 as? ParseError, .unknownOption("--bogus")) }
+        XCTAssertThrowsError(try parseArguments(["a", "b", "--no-background"])) { XCTAssertEqual($0 as? ParseError, .extraArgument("b")) }
         XCTAssertThrowsError(try parseArguments(["--help"])) { XCTAssertEqual($0 as? ParseError, .helpRequested) }
     }
 }

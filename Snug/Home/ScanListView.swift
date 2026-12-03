@@ -13,6 +13,8 @@ struct ScanListView: View {
     @State private var captureScan: Scan?
     @State private var createError: String?
     @State private var reconstructScan: Scan?
+    /// A scan with a model, awaiting confirmation to rebuild it.
+    @State private var rebuildTarget: Scan?
 
     // Selection
     @State private var isSelecting = false
@@ -73,6 +75,14 @@ struct ScanListView: View {
         }
         .fullScreenCover(item: $reconstructScan, onDismiss: { store.reload() }) { scan in
             ReconstructionView(scan: scan) { reconstructScan = nil }
+        }
+        .confirmationDialog(rebuildTarget.map(ScanRowInfo.rebuildTitle) ?? "",
+                            isPresented: Binding(get: { rebuildTarget != nil }, set: { if !$0 { rebuildTarget = nil } }),
+                            titleVisibility: .visible, presenting: rebuildTarget) { scan in
+            Button("Reconstruct again", role: .destructive) { reconstructScan = scan }
+            Button("Cancel", role: .cancel) {}
+        } message: { scan in
+            Text(ScanRowInfo.rebuildMessage(measurementCount: ScanRebuild.measurementCount(scan)))
         }
         .confirmationDialog(deleteTarget.map { GalleryLogic.deleteTitle(count: $0.ids.count) } ?? "",
                             isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
@@ -177,6 +187,9 @@ struct ScanListView: View {
         Button("Tags", systemImage: "tag") { tagTarget = ScanIDs(ids: [scan.id]) }
         if actions.contains(.reconstruct) {
             Button("Reconstruct", systemImage: "wand.and.stars") { reconstructScan = scan }
+        }
+        if actions.contains(.reconstructAgain) {
+            Button("Reconstruct again", systemImage: "wand.and.stars") { rebuildTarget = scan }
         }
         if actions.contains(.export) {
             Button("Export", systemImage: "square.and.arrow.up") { export([scan]) }

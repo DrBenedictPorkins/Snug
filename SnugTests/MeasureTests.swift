@@ -22,6 +22,24 @@ final class MeasureTests: XCTestCase {
         XCTAssertEqual(MeasureLabels.nextLabel(existing: ["Mx", "slot"]), "M1")
     }
 
+    func testFaceLabelsCountSeparately() {
+        XCTAssertEqual(MeasureLabels.nextLabel(existing: [], mode: .faces), "F1")
+        XCTAssertEqual(MeasureLabels.nextLabel(existing: ["M1", "M2"], mode: .faces), "F1")
+        XCTAssertEqual(MeasureLabels.nextLabel(existing: ["M1", "F1", "F4"], mode: .faces), "F5")
+        XCTAssertEqual(MeasureLabels.nextLabel(existing: ["M1", "F1", "F4"]), "M2")
+    }
+
+    func testListShowsOneKindPerMode() {
+        let point = SnugMeasurement(label: "M1", pointA: [0, 0, 0], pointB: [0.03, 0.04, 0])
+        var face = SnugMeasurement(label: "M2", pointA: [0, 0, 0], pointB: [0, 0.01, 0])
+        face.kind = .faces
+        XCTAssertEqual(MeasureList.visible([point, face], mode: .points).map(\.id), [point.id])
+        XCTAssertEqual(MeasureList.visible([point, face], mode: .faces).map(\.id), [face.id])
+        XCTAssertTrue(MeasureList.visible([point], mode: .faces).isEmpty)
+        XCTAssertEqual(MeasureList.emptyText(mode: .faces), "No face measurements")
+        XCTAssertEqual(MeasureList.emptyText(mode: .points), "No point measurements")
+    }
+
     func testSegmentSpansEndpoints() {
         let a = SIMD3<Float>(0.1, 0.2, 0.3), b = SIMD3<Float>(-0.1, 0.5, 0.0)
         let s = ModelSpace.segment(from: a, to: b)

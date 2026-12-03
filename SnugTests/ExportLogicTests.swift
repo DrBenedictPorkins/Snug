@@ -164,4 +164,23 @@ final class ExportLogicTests: XCTestCase {
         XCTAssertNil(found.mesh)
         XCTAssertNil(found.zip)
     }
+
+    func testImagesZipWritesOnceThenReuses() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ExportLogic-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "2026-11-20_101500_object")
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder.appending(path: "Images"), withIntermediateDirectories: true)
+        try Data("a".utf8).write(to: folder.appending(path: "Images/1.jpg"))
+        try fm.setAttributes([.modificationDate: t0], ofItemAtPath: folder.appending(path: "Images/1.jpg").path)
+        try fm.setAttributes([.modificationDate: t0], ofItemAtPath: folder.appending(path: "Images").path)
+        let scan = try XCTUnwrap(Scan(folder: folder))
+
+        let first = try ExportDisk.imagesZip(scan: scan)
+        XCTAssertEqual(first.lastPathComponent, "\(scan.name)_Images.zip")
+        try fm.setAttributes([.modificationDate: later(10)], ofItemAtPath: first.path)
+        let second = try ExportDisk.imagesZip(scan: scan)
+        XCTAssertEqual(second, first)
+        XCTAssertEqual(ExportDisk.modified(second), later(10), "a current zip is not rewritten")
+    }
 }

@@ -104,8 +104,12 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     private var previewPoint: SIMD3<Float>?
     private(set) var loupe: LoupeView?
 
+    /// Number of viewers created in this process. Lets a test check that none is made by accident.
+    private(set) static var createdCount = 0
+
     override init() {
         super.init()
+        Self.createdCount += 1
         arView.owner = self
         arView.cameraMode = .nonAR
         arView.automaticallyConfigureSession = false
@@ -181,16 +185,19 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         buildBox(into: boxEntity, min: bounds.min, max: bounds.max)
         anchor.addChild(boxEntity)
         modelRoot = root
-        installLoupe(model: root.clone(recursive: true), bounds: bounds)
         needsFraming = true
         frameIfNeeded()
     }
 
-    /// The loupe's scene holds clones, which share mesh and material resources with the originals.
-    private func installLoupe(model: Entity, bounds: BoundingBox) {
+    /// Creates the loupe the first time a point is placed. It is a second RealityKit view, so it is not
+    /// created while the screen only shows the model. Its scene holds clones, which share mesh and
+    /// material resources with the originals.
+    private func ensureLoupe() {
+        guard loupe == nil, let root = modelRoot, let bounds = worldBounds else { return }
         let l = LoupeView()
-        l.install(model: model)
+        l.install(model: root.clone(recursive: true))
         buildBox(into: l.box, min: bounds.min, max: bounds.max)
+        l.box.isEnabled = boxEntity.isEnabled
         arView.addSubview(l)
         loupe = l
         applyAppearance()
@@ -316,7 +323,15 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         // The loupe has its own copy so the markers appear magnified too. Clones share mesh and material.
         if let loupe {
             for child in loupe.overlay.children { child.removeFromParent() }
-            for child in overlay.children { loupe.overlay.addChild(child.clone(recursive: true)) }
+            // Marker sizes are world sizes; shrunk by the zoom here so a marker is no larger in the loupe than
+            // in the main view and does not hide what is being aimed at. A dash keeps its length.
+            let k = Float(1 / LoupeView.zoom)
+            for child in overlay.children {
+                let copy = child.clone(recursive: true)
+                let sc = copy.scale
+                copy.scale = (sc.x == sc.y && sc.y == sc.z) ? sc * k : SIMD3(sc.x * k, sc.y, sc.z * k)
+                loupe.overlay.addChild(copy)
+            }
         }
     }
 
@@ -388,8 +403,8 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func redrawPreview() {
+        // Main view only: in the loupe the crosshair marks the point, and a marker there would cover it.
         drawPreview(into: previewEntity)
-        if let loupe { drawPreview(into: loupe.preview) }
     }
 
     // MARK: Gestures
@@ -464,6 +479,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
 
     private func beginPlacing(_ mode: PlaceMode, at p: CGPoint) {
         holdState = .active(mode)
+        ensureLoupe()
         loupe?.isHidden = false
         updatePlacing(at: p)
     }

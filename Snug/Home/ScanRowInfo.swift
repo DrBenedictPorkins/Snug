@@ -3,7 +3,7 @@ import Foundation
 /// Display logic for scan rows. Pure functions so they can be tested.
 enum ScanRowInfo {
     enum Action: Hashable, CaseIterable {
-        case viewMeasure, reconstruct, export, delete
+        case viewMeasure, reconstruct, reconstructAgain, export, delete
     }
 
     static func modeText(_ mode: ScanMode) -> String {
@@ -45,10 +45,24 @@ enum ScanRowInfo {
     static func actions(hasModel: Bool, imageCount: Int) -> [Action] {
         var result: [Action] = []
         if hasModel { result.append(.viewMeasure) }
-        if imageCount > 0 && !hasModel { result.append(.reconstruct) }
+        if imageCount > 0 { result.append(hasModel ? .reconstructAgain : .reconstruct) }
         result.append(.export)
         result.append(.delete)
         return result
+    }
+
+    static func rebuildTitle(_ scan: Scan) -> String {
+        "Reconstruct \(scan.name) again?"
+    }
+
+    /// States what a rebuild removes.
+    static func rebuildMessage(measurementCount: Int) -> String {
+        let kept = "The photos are kept."
+        switch measurementCount {
+        case 0: return "The current model is replaced. \(kept)"
+        case 1: return "The current model is replaced and its 1 measurement is deleted. \(kept)"
+        default: return "The current model is replaced and its \(measurementCount) measurements are deleted. \(kept)"
+        }
     }
 
     static func deleteTitle(_ scan: Scan) -> String {

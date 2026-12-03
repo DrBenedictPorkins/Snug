@@ -182,6 +182,12 @@ enum ExportDisk {
         return found
     }
 
+    /// The images zip for Mac reconstruction: the current one on disk, or a newly written one.
+    static func imagesZip(scan: Scan) throws -> URL {
+        if let current = inspect(scan: scan).zip { return current.url }
+        return try MeshExporter.zipFolder(scan.imagesFolder, name: scan.name, directory: scan.exportFolder)
+    }
+
     static func modified(_ url: URL) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }

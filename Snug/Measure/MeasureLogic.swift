@@ -11,14 +11,26 @@ enum MeasureFormat {
 }
 
 enum MeasureLabels {
-    /// Next default label: "M<n>" with n one above the highest existing "M<n>",
-    /// so labels are not reused after a delete.
-    static func nextLabel(existing: [String]) -> String {
+    /// Next default label: "M<n>" for points and "F<n>" for faces, with n one above the highest existing
+    /// label of that letter, so labels are not reused after a delete. Each letter counts on its own.
+    static func nextLabel(existing: [String], mode: MeasureMode = .points) -> String {
+        let prefix = mode == .faces ? "F" : "M"
         let highest = existing.compactMap { label -> Int? in
-            guard label.hasPrefix("M") else { return nil }
+            guard label.hasPrefix(prefix) else { return nil }
             return Int(label.dropFirst())
         }.max() ?? 0
-        return "M\(highest + 1)"
+        return "\(prefix)\(highest + 1)"
+    }
+}
+
+/// The measurements list shows one kind at a time, following the Points / Faces switch.
+enum MeasureList {
+    static func visible(_ all: [SnugMeasurement], mode: MeasureMode) -> [SnugMeasurement] {
+        all.filter { ($0.kind == .faces) == (mode == .faces) }
+    }
+
+    static func emptyText(mode: MeasureMode) -> String {
+        mode == .faces ? "No face measurements" : "No point measurements"
     }
 }
 
