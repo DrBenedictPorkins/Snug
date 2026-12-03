@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
 - Themes: Workshop, Futuristic, Modern iOS and Clean & Slick, chosen from the gallery menu.
 - Splash screen with version, build, build and install dates; reopened from the app icon in the gallery.
 - Gallery header: inline "Projects" title (fixes the missing title on iOS 26) and a menu for Select, Theme and About.
@@ -18,5 +20,6 @@
 - Export: STL (millimetres), USDZ, and a photos zip for Mac reconstruction.
 - Projects gallery with tags and scan metadata.
 
-[Unreleased]: https://github.com/DrBenedictPorkins/Snug/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DrBenedictPorkins/Snug/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/DrBenedictPorkins/Snug/releases/tag/v1.1.0
 [1.0.0]: https://github.com/DrBenedictPorkins/Snug/releases/tag/v1.0.0
