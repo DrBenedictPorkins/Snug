@@ -1,0 +1,13 @@
+{
+  "metrics": {
+    "depthMM": 126.39745324850082,
+    "heightMM": 255.94584769226358,
+    "surfaceCM2": 962.2040632491874,
+    "triangles": 25000,
+    "volumeCM3": 853.6588777417217,
+    "widthMM": 127.72256135940552
+  },
+  "name": "Potted plant",
+  "project": "Sample",
+  "tags": []
+}

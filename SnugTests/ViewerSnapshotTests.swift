@@ -83,6 +83,10 @@ final class ViewerSnapshotTests: XCTestCase {
                         picks: [SIMD3<Float>]) async throws {
         UserDefaults.standard.set(unit, forKey: "lengthUnit")
         UserDefaults.standard.set(box, forKey: "showBoundingBox")
+        // Optional theme for a snapshot run (TEST_RUNNER_SNUG_THEME = AppTheme raw value).
+        if let theme = ProcessInfo.processInfo.environment["SNUG_THEME"] {
+            UserDefaults.standard.set(theme, forKey: Theme.storageKey)
+        }
         let (store, scan) = try seed(model: model, withMetrics: metrics, measurements: measurements, modelFile: modelFile)
         let view = NavigationStack {
             ScanViewerScreen(scan: scan, tab: tab, detent: detent, mode: mode)

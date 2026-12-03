@@ -12,6 +12,11 @@ struct ScanCardView: View {
     var isSelected = false
 
     var body: some View {
+        if Theme.palette.cardStyle == .flat { flatCard } else { elevatedCard }
+    }
+
+    /// Surface card: image and text inside one rounded, edged, shadowed shape.
+    private var elevatedCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             GalleryCardThumbnail(scan: scan)
                 .frame(maxWidth: .infinity)
@@ -28,18 +33,7 @@ struct ScanCardView: View {
                 subtitleView
                 Spacer(minLength: 0)
                 HStack {
-                    Text(ScanRowInfo.modeText(scan.mode))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .textCase(.uppercase)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Theme.Colors.fill, in: Capsule())
-                    Spacer()
-                    if let quality = scan.metadata.quality {
-                        QualityMark(verdict: quality.verdict)
-                            .accessibilityLabel(GalleryLogic.qualityText(quality.verdict))
-                    }
+                    footer
                 }
                 .padding(.bottom, 8)
             }
@@ -57,6 +51,57 @@ struct ScanCardView: View {
         .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelecting && isSelected ? .isSelected : [])
+    }
+
+    /// No surface: square image edge to edge, text on the page, hairline below.
+    private var flatCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            GalleryCardThumbnail(scan: scan)
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.thumbHeight)
+                .clipped()
+                .overlay(alignment: .topTrailing) {
+                    if isSelecting { SelectionMark(isSelected: isSelected).padding(8) }
+                }
+                .overlay {
+                    Rectangle().strokeBorder(isSelecting && isSelected ? Theme.Colors.accent : .clear, lineWidth: 2.5)
+                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(scan.title)
+                    .font(Theme.Fonts.cardTitle)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .lineLimit(1)
+                subtitleView
+                Spacer(minLength: 0)
+                HStack { footer }
+                    .padding(.bottom, 8)
+            }
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height, alignment: .topLeading)
+        .overlay(alignment: .bottom) { Theme.Colors.separator.frame(height: 0.5) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelecting && isSelected ? .isSelected : [])
+    }
+
+    /// Mode badge and quality mark.
+    @ViewBuilder
+    private var footer: some View {
+        let style = Theme.palette.controlStyle
+        Text(ScanRowInfo.modeText(scan.mode))
+            .font(style == .filled ? .system(size: 11, weight: .semibold, design: .rounded) : Theme.Fonts.caption)
+            .foregroundStyle(style == .filled ? Theme.Colors.textSecondary : Theme.Colors.controlLabel)
+            .textCase(.uppercase)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background { ThemeControlBackground(shape: Theme.palette.chipRadius == 0 ? AnyShape(Rectangle()) : AnyShape(Capsule())) }
+        Spacer()
+        if let quality = scan.metadata.quality {
+            QualityMark(verdict: quality.verdict)
+                .accessibilityLabel(GalleryLogic.qualityText(quality.verdict))
+        }
     }
 
     @ViewBuilder
@@ -115,7 +160,7 @@ private struct GalleryCardThumbnail: View {
             } else {
                 Image(systemName: "cube")
                     .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .foregroundStyle(Theme.Colors.icon)
             }
         }
         .task(id: key) {

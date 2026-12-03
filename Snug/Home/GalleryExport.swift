@@ -20,6 +20,37 @@ struct GalleryExportOutcome: Sendable {
 /// Per scan: STL + model.usdz when it has a model; images zip when it has images
 /// (the Mac command-line tool reads that zip).
 enum GalleryExport {
+    // MARK: Confirmation
+
+    static func confirmTitle(count: Int) -> String {
+        count == 1 ? "Export 1 scan?" : "Export \(count) scans?"
+    }
+
+    /// The export copies each model and zips each scan's photos, so the size of
+    /// those source files sets how long it takes.
+    static func confirmMessage(bytes: Int64) -> String {
+        "About \(ExportLogic.fileSize(bytes)) of models and photos. Larger exports take longer."
+    }
+
+    /// Bytes of model.usdz plus the Images folder, summed over the scans.
+    static func sourceBytes(_ scans: [Scan]) -> Int64 {
+        scans.reduce(0) { total, scan in
+            total + fileBytes(scan.modelURL) + folderBytes(scan.imagesFolder)
+        }
+    }
+
+    static func fileBytes(_ url: URL) -> Int64 {
+        Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+    }
+
+    static func folderBytes(_ folder: URL) -> Int64 {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.reduce(0) { $0 + fileBytes($1) }
+    }
+
+    // MARK: Run
+
     @MainActor
     static func run(_ scans: [Scan], progress: (_ index: Int, _ total: Int) -> Void) async -> GalleryExportOutcome {
         var outcome = GalleryExportOutcome()

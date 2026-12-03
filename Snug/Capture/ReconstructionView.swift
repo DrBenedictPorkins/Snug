@@ -19,9 +19,6 @@ struct ReconstructionView: View {
     @State private var keepSurroundings: Bool
     @State private var highSensitivity = false
     @State private var photosInOrder = false
-    @State private var zipping = false
-    @State private var zipError: String?
-    @State private var shareItems: ShareItems?
     @State private var showMacInfo = false
 
     init(scan: Scan, onDone: @escaping () -> Void) {
@@ -46,17 +43,58 @@ struct ReconstructionView: View {
                     highSensitivity: highSensitivity, photosInOrder: photosInOrder)
     }
 
-    /// Zips the photos (or reuses a current zip) and opens the share sheet.
-    private func exportForMac() async {
-        zipping = true
-        zipError = nil
-        defer { zipping = false }
-        let scan = scan
-        do {
-            let url = try await Task.detached { try ExportDisk.imagesZip(scan: scan) }.value
-            shareItems = ShareItems(urls: [url])
-        } catch {
-            zipError = "The photos could not be zipped. \(error.localizedDescription)"
+    /// Informational note shown while the phone reconstructs.
+    private var macNote: some View {
+        VStack(spacing: 6) {
+            Label("A Mac builds more detailed models than iPhone.", systemImage: "info.circle")
+                .font(Theme.Fonts.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Text("snug-recon is a free command-line tool that reconstructs a Snug photo export on a Mac at full detail.")
+                .font(Theme.Fonts.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            Link("snug-recon on GitHub", destination: MacReconstructionInfo.toolURL)
+                .font(Theme.Fonts.caption)
+                .foregroundStyle(Theme.Colors.accentText)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, 12)
+    }
+
+    /// Options and the start buttons. Scrolls on small screens.
+    private var idleContent: some View {
+        VStack(spacing: 20) {
+            Text("Reconstruct").font(Theme.Fonts.title)
+            Toggle("Keep surroundings", isOn: $keepSurroundings)
+                .tint(Theme.Colors.accent)
+                .padding(.horizontal)
+            Text(keepSurroundings
+                 ? "On: the model includes the surface and surroundings."
+                 : "Off: the model contains the object only.")
+                .font(Theme.Fonts.body)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+            Toggle("High sensitivity", isOn: $highSensitivity)
+                .tint(Theme.Colors.accent)
+                .padding(.horizontal)
+            Text("Searches harder for matching detail. For objects with little surface texture.")
+                .font(Theme.Fonts.body)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+            Toggle("Photos in order", isOn: $photosInOrder)
+                .tint(Theme.Colors.accent)
+                .padding(.horizontal)
+            Text("Treats each photo as taken next to the one before it.")
+                .font(Theme.Fonts.body)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+            HStack {
+                Button("Close", action: onDone)
+                    .buttonStyle(.themeSecondary)
+                Button("Reconstruct") { start() }
+                    .buttonStyle(.themePrimary)
+            }
+            Button("Reconstruct on a Mac", systemImage: "desktopcomputer") { showMacInfo = true }
+                .buttonStyle(.themeSecondary)
         }
     }
 
@@ -65,58 +103,11 @@ struct ReconstructionView: View {
         VStack(spacing: 20) {
             switch model.phase {
             case .idle:
-                Text("Reconstruct").font(Theme.Fonts.title)
-                Toggle("Keep surroundings", isOn: $keepSurroundings)
-                    .tint(Theme.Colors.accent)
-                    .padding(.horizontal)
-                Text(keepSurroundings
-                     ? "On: the model includes the surface and surroundings."
-                     : "Off: the model contains the object only.")
-                    .font(Theme.Fonts.body)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .multilineTextAlignment(.center)
-                Toggle("High sensitivity", isOn: $highSensitivity)
-                    .tint(Theme.Colors.accent)
-                    .padding(.horizontal)
-                Text("Searches harder for matching detail. For objects with little surface texture.")
-                    .font(Theme.Fonts.body)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .multilineTextAlignment(.center)
-                Toggle("Photos in order", isOn: $photosInOrder)
-                    .tint(Theme.Colors.accent)
-                    .padding(.horizontal)
-                Text("Treats each photo as taken next to the one before it.")
-                    .font(Theme.Fonts.body)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .multilineTextAlignment(.center)
-                HStack {
-                    Button("Close", action: onDone)
-                        .buttonStyle(.themeSecondary)
-                    Button("Reconstruct") { start() }
-                        .buttonStyle(.themePrimary)
+                ScrollView {
+                    idleContent
+                        .padding(.vertical)
                 }
-                .disabled(zipping)
-                if zipping {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(Theme.Colors.textSecondary)
-                        Text(ExportLogic.imagesSubtitle(count: scan.imageCount, zip: nil, isPreparing: true))
-                            .font(Theme.Fonts.body)
-                            .foregroundStyle(Theme.Colors.textSecondary)
-                    }
-                } else {
-                    Button("Export for Mac reconstruction") { Task { await exportForMac() } }
-                        .buttonStyle(.themeSecondary)
-                        .disabled(scan.imageCount == 0)
-                }
-                Button("Why reconstruct on a Mac?") { showMacInfo = true }
-                    .font(Theme.Fonts.caption)
-                    .foregroundStyle(Theme.Colors.accentText)
-                if let zipError {
-                    Text(zipError)
-                        .font(Theme.Fonts.caption)
-                        .foregroundStyle(Theme.Colors.poor)
-                        .multilineTextAlignment(.center)
-                }
+                .scrollBounceBehavior(.basedOnSize)
             case .running:
                 ProgressView(value: model.fraction)
                     .tint(Theme.Colors.accent)
@@ -135,6 +126,7 @@ struct ReconstructionView: View {
                 }
                 Button("Cancel") { model.cancel() }
                     .buttonStyle(.themeSecondary)
+                macNote
             case .finishing:
                 ProgressView().tint(Theme.Colors.accent)
                 Text("Measuring the model")
@@ -165,8 +157,7 @@ struct ReconstructionView: View {
         }
         .padding()
         .keepScreenAwake()
-        .sheet(item: $shareItems) { ShareSheet(urls: $0.urls) }
-        .sheet(isPresented: $showMacInfo) { MacReconstructionInfo() }
+        .sheet(isPresented: $showMacInfo) { MacReconstructionInfo(scan: scan) }
         .onChange(of: model.phase) { _, phase in
             if phase == .complete { onDone() }
         }

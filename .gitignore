@@ -45,6 +45,8 @@ fastlane/test_output/
 
 # Scan and reconstruction output
 *.usdz
+# The bundled sample scan ships with the app.
+!Snug/Resources/SampleScan/*.usdz
 *.stl
 *.obj
 *_Images.zip

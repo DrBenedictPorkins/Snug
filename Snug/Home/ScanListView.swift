@@ -13,6 +13,8 @@ struct ScanListView: View {
     @State private var captureScan: Scan?
     @State private var createError: String?
     @State private var reconstructScan: Scan?
+    /// Scan whose "Reconstruct on a Mac" sheet is open.
+    @State private var macScan: Scan?
     /// A scan with a model, awaiting confirmation to rebuild it.
     @State private var rebuildTarget: Scan?
 
@@ -33,29 +35,26 @@ struct ScanListView: View {
     @State private var shareItems: ShareItems?
     @State private var pendingExportFailures: String?
     @State private var exportFailures: String?
+    /// Selected scans awaiting the export confirmation.
+    @State private var exportConfirm: [Scan]?
+    @State private var showAbout = false
+    /// The splash, shown again from the build icon.
+    @State private var showSplash = false
+    @AppStorage(Theme.storageKey) private var theme: AppTheme = .workshop
 
     private var visibleScans: [Scan] { GalleryLogic.filter(store.scans, query: query) }
     private var selectedScans: [Scan] { visibleScans.filter { selection.contains($0.id) } }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            content
-                .background(Theme.Colors.background.ignoresSafeArea())
-                .navigationTitle(isSelecting ? GalleryLogic.selectionTitle(count: selectedScans.count) : "Projects")
-                .navigationDestination(for: Scan.self) { scan in
-                    ScanViewerScreen(scan: scan)
-                }
-                .searchable(text: $query)
-                .toolbar { toolbarContent }
-                .overlay(alignment: .bottom) {
-                    if !isSelecting { newScanButton }
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if isSelecting { actionBar }
-                }
-        }
+        stack
         .overlay {
             if let exportProgress { ExportProgressOverlay(index: exportProgress.index, total: exportProgress.total) }
+        }
+        .overlay {
+            if showSplash {
+                SplashView { withAnimation(.easeOut(duration: 0.25)) { showSplash = false } }
+                    .transition(.opacity)
+            }
         }
         .sheet(isPresented: $showModePicker) {
             ModePickerView { mode in
@@ -76,6 +75,7 @@ struct ScanListView: View {
         .fullScreenCover(item: $reconstructScan, onDismiss: { store.reload() }) { scan in
             ReconstructionView(scan: scan) { reconstructScan = nil }
         }
+        .sheet(item: $macScan) { MacReconstructionInfo(scan: $0) }
         .confirmationDialog(rebuildTarget.map(ScanRowInfo.rebuildTitle) ?? "",
                             isPresented: Binding(get: { rebuildTarget != nil }, set: { if !$0 { rebuildTarget = nil } }),
                             titleVisibility: .visible, presenting: rebuildTarget) { scan in
@@ -114,6 +114,36 @@ struct ScanListView: View {
         }
     }
 
+    private var stack: some View {
+        NavigationStack(path: $path) {
+            content
+                .containerBackground(Theme.Colors.background, for: .navigation)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+                .navigationTitle(isSelecting ? GalleryLogic.selectionTitle(count: selectedScans.count) : "Projects")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(isPresented: $showAbout) { AboutView() }
+                .navigationDestination(for: Scan.self) { scan in
+                    ScanViewerScreen(scan: scan)
+                }
+                .searchable(text: $query)
+                .toolbar { toolbarContent }
+                .overlay(alignment: .bottom) {
+                    if !isSelecting { newScanButton }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if isSelecting { actionBar }
+                }
+        }
+        .confirmationDialog(exportConfirm.map { GalleryExport.confirmTitle(count: $0.count) } ?? "",
+                            isPresented: Binding(get: { exportConfirm != nil }, set: { if !$0 { exportConfirm = nil } }),
+                            titleVisibility: .visible, presenting: exportConfirm) { scans in
+            Button("Export") { export(scans) }
+            Button("Cancel", role: .cancel) {}
+        } message: { scans in
+            Text(GalleryExport.confirmMessage(bytes: GalleryExport.sourceBytes(scans)))
+        }
+    }
+
     // MARK: Content
 
     @ViewBuilder
@@ -138,7 +168,7 @@ struct ScanListView: View {
     private func sectionView(_ section: GallerySection) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(section.title).font(Theme.Fonts.sectionTitle).foregroundStyle(Theme.Colors.textPrimary).lineLimit(1)
+                Text(section.title).font(Theme.Fonts.sectionTitle).foregroundStyle(Theme.Colors.sectionTitle).lineLimit(1)
                 Text(section.countText).font(Theme.Fonts.caption).foregroundStyle(Theme.Colors.textSecondary)
                 Spacer()
                 if isSelecting {
@@ -191,6 +221,9 @@ struct ScanListView: View {
         if actions.contains(.reconstructAgain) {
             Button("Reconstruct again", systemImage: "wand.and.stars") { rebuildTarget = scan }
         }
+        if scan.imageCount > 0 {
+            Button("Reconstruct on a Mac", systemImage: "desktopcomputer") { macScan = scan }
+        }
         if actions.contains(.export) {
             Button("Export", systemImage: "square.and.arrow.up") { export([scan]) }
         }
@@ -203,33 +236,47 @@ struct ScanListView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        if !isSelecting {
-            ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 10) {
-                    NavigationLink { AboutView() } label: { Image(systemName: "info.circle") }
-                        .accessibilityLabel("About")
-                    EnvironmentBadge(environment: BuildInfo().environment)
-                }
+        ToolbarItem(placement: .topBarLeading) {
+            Button {
+                withAnimation(.easeIn(duration: 0.2)) { showSplash = true }
+            } label: {
+                BuildIcon()
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("About this build")
         }
         ToolbarItem(placement: .topBarTrailing) {
             if isSelecting {
                 Button("Done") { isSelecting = false; selection = [] }
                     .fontWeight(.semibold)
-            } else if !store.scans.isEmpty {
-                Button("Select") { isSelecting = true }
+            } else {
+                Menu {
+                    if !store.scans.isEmpty {
+                        Button("Select", systemImage: "checkmark.circle") { isSelecting = true }
+                    }
+                    Picker("Theme", systemImage: "paintpalette", selection: $theme) {
+                        ForEach(AppTheme.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    Button("About", systemImage: "info.circle") { showAbout = true }
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                }
+                .accessibilityLabel("Menu")
             }
         }
     }
 
     private var newScanButton: some View {
-        Button { showModePicker = true } label: {
+        let p = Theme.palette
+        let shape = p.newScanRadius.map { AnyShape(RoundedRectangle(cornerRadius: $0, style: .continuous)) } ?? AnyShape(Circle())
+        return Button { showModePicker = true } label: {
             Image(systemName: "plus")
-                .font(.system(size: 28, weight: .semibold))
+                .font(.system(size: p.newScanSize * 28 / 64, weight: p.cardStyle == .flat ? .light : .semibold))
                 .foregroundStyle(Theme.Colors.onAccent)
-                .frame(width: 64, height: 64)
-                .background(Theme.Colors.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .shadow(color: Theme.Colors.accent.opacity(0.35), radius: 10, y: 5)
+                .frame(width: p.newScanSize, height: p.newScanSize)
+                .background(Theme.Colors.accent, in: shape)
+                .shadow(color: Theme.Colors.accent.opacity(p.newScanShadowOpacity), radius: 10, y: p.colorScheme == .dark ? 0 : 5)
         }
         .accessibilityLabel("New Scan")
         .padding(.bottom, 24)
@@ -239,7 +286,7 @@ struct ScanListView: View {
         let none = selectedScans.isEmpty
         return HStack {
             barButton("Move", "folder", disabled: none) { moveTarget = ScanIDs(ids: selectedScans.map(\.id)) }
-            barButton("Export", "square.and.arrow.up", disabled: none) { export(selectedScans) }
+            barButton("Export", "square.and.arrow.up", disabled: none) { exportConfirm = selectedScans }
             barButton("Tag", "tag", disabled: none) { tagTarget = ScanIDs(ids: selectedScans.map(\.id)) }
             barButton("Delete", "trash", disabled: none, destructive: true) {
                 deleteTarget = ScanIDs(ids: selectedScans.map(\.id))
@@ -249,7 +296,10 @@ struct ScanListView: View {
         .padding(.top, 6)
         .frame(maxWidth: .infinity)
         .background(Theme.Colors.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Theme.Colors.separator.frame(height: 1) }
+        .overlay(alignment: .top) {
+            (Theme.palette.controlStyle == .neon ? Theme.Colors.accent : Theme.Colors.separator)
+                .frame(height: Theme.palette.cardEdgeWidth == 0.5 ? 0.5 : 1)
+        }
     }
 
     private func barButton(_ title: String, _ symbol: String, disabled: Bool, destructive: Bool = false,
@@ -257,11 +307,12 @@ struct ScanListView: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 20))
-                Text(title).font(.system(size: 11, weight: .medium, design: .rounded))
+                Text(title).font(Theme.palette.controlStyle == .filled
+                                 ? .system(size: 11, weight: .medium, design: .rounded) : Theme.Fonts.caption)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .foregroundStyle(destructive ? Theme.Colors.poor : Theme.Colors.accent)
+        .foregroundStyle(destructive ? Theme.Colors.poor : Theme.Colors.barTint)
         .disabled(disabled)
         .accessibilityLabel(title == "Move" ? "Move to project" : title)
     }
@@ -315,6 +366,21 @@ struct ScanListView: View {
                 shareItems = ShareItems(urls: outcome.urls)
             }
         }
+    }
+}
+
+/// App icon on the leading side of the gallery title; Debug builds add a DEV pill.
+private struct BuildIcon: View {
+    var body: some View {
+        Image("AppIconSmall")
+            .resizable()
+            .frame(width: 30, height: 30)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            #if DEBUG
+            .overlay(alignment: .bottom) { DevBadge(size: 7) }
+            #endif
+            // One flattened layer, so the toolbar does not blend the pill into its background.
+            .drawingGroup()
     }
 }
 

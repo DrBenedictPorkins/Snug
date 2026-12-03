@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Themes: Workshop, Futuristic, Modern iOS and Clean & Slick, chosen from the gallery menu.
+- Splash screen with version, build, build and install dates; reopened from the app icon in the gallery.
+- Gallery header: inline "Projects" title (fixes the missing title on iOS 26) and a menu for Select, Theme and About.
+- Exporting several scans asks first, showing the count and approximate size.
+- Reconstruct on a Mac: next to every Reconstruct action; explains why, exports the photos and links to snug-recon on GitHub.
+- Sample scan "Potted plant" in project "Sample", installed once.
+
 ## [1.0.0] - 2026-12-02
 
 - Object and area capture with Object Capture (LiDAR devices).

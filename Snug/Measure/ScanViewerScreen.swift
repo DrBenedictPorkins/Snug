@@ -24,6 +24,7 @@ struct ScanViewerScreen: View {
     @State private var renameText = ""
     @State private var confirmDelete = false
     @State private var reconstructing = false
+    @State private var showMacInfo = false
     @State private var actionError: String?
 
     init(scan: Scan, tab: ViewerTab = .size, detent: PanelDetent = .half, mode: MeasureMode = .points) {
@@ -57,6 +58,7 @@ struct ScanViewerScreen: View {
         .toolbar { toolbar }
         .task(id: scan.hasModel) { await session.start(scan: scan) }
         .onChange(of: showBox, initial: true) { _, on in session.showBox = on }
+        .sheet(isPresented: $showMacInfo) { MacReconstructionInfo(scan: scan) }
         .fullScreenCover(isPresented: $reconstructing, onDismiss: { store.reload() }) {
             ReconstructionView(scan: scan) { reconstructing = false }
         }
@@ -166,7 +168,8 @@ struct ScanViewerScreen: View {
 
             ZStack {
                 // All tabs stay alive so an export in progress and scroll positions survive a tab switch.
-                SizeTab(scan: scan, session: session, unit: $unit, reconstruct: { reconstructing = true })
+                SizeTab(scan: scan, session: session, unit: $unit, reconstruct: { reconstructing = true },
+                        reconstructOnMac: { showMacInfo = true })
                     .tabVisibility(tab == .size)
                 MeasurementsTab(scan: scan, session: session, unit: $unit)
                     .tabVisibility(tab == .measurements)
@@ -182,7 +185,14 @@ struct ScanViewerScreen: View {
         .background(Theme.Colors.surface,
                     in: UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.panel, topTrailingRadius: Theme.Radius.panel))
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.panel, topTrailingRadius: Theme.Radius.panel))
-        .shadow(color: Theme.Colors.shadow.opacity(0.18), radius: 10, y: -3)
+        .overlay {
+            if Theme.palette.panelEdgeWidth > 0 {
+                UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.panel, topTrailingRadius: Theme.Radius.panel)
+                    .stroke(Theme.palette.controlStyle == .neon ? Theme.Colors.accent : Theme.Colors.separator,
+                            lineWidth: Theme.palette.panelEdgeWidth)
+            }
+        }
+        .shadow(color: Theme.Colors.shadow.opacity(Theme.palette.panelShadowOpacity), radius: 10, y: -3)
     }
 
     private var tabBinding: Binding<ViewerTab> {
@@ -224,6 +234,9 @@ struct ScanViewerScreen: View {
             Menu {
                 if scan.imageCount > 0 && !scan.hasModel {
                     Button("Reconstruct", systemImage: "wand.and.stars") { reconstructing = true }
+                }
+                if scan.imageCount > 0 {
+                    Button("Reconstruct on a Mac", systemImage: "desktopcomputer") { showMacInfo = true }
                 }
                 Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
             } label: {

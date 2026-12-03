@@ -8,6 +8,7 @@ struct ThemeSegmented<Value: Hashable & Identifiable>: View {
     var label: String
 
     var body: some View {
+        let style = Theme.palette.controlStyle
         HStack(spacing: 0) {
             ForEach(options) { option in
                 let selected = option == selection
@@ -18,13 +19,17 @@ struct ThemeSegmented<Value: Hashable & Identifiable>: View {
                         .font(Theme.Fonts.cardTitle)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Theme.Colors.accentText : Theme.Colors.textSecondary)
+                        .foregroundStyle(selected ? Self.selectedLabel(style) : Theme.Colors.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .fill(Theme.Colors.surface)
-                                    .shadow(color: Theme.Colors.shadow.opacity(0.18), radius: 1.5, y: 1)
+                                let shape = RoundedRectangle(cornerRadius: max(Theme.Radius.chip - 3, 0), style: .continuous)
+                                shape
+                                    .fill(Self.selectedFill(style))
+                                    .shadow(color: Theme.Colors.shadow.opacity(style == .filled ? 0.18 : 0), radius: 1.5, y: 1)
+                                    .overlay {
+                                        if style == .neon { shape.strokeBorder(Theme.Colors.accent, lineWidth: 1) }
+                                    }
                             }
                         }
                         .contentShape(Rectangle())
@@ -34,9 +39,26 @@ struct ThemeSegmented<Value: Hashable & Identifiable>: View {
             }
         }
         .padding(3)
-        .background(Theme.Colors.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background { ThemeControlBackground(shape: AnyShape(RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+
+    /// Selected segment: surface (Workshop), accent (Modern iOS), ink (Clean & Slick), dark surface (Futuristic).
+    private static func selectedFill(_ style: ThemeControlStyle) -> Color {
+        switch style {
+        case .filled, .neon: Theme.Colors.surface
+        case .tinted: Theme.Colors.accent
+        case .outlined: Theme.Colors.textPrimary
+        }
+    }
+
+    private static func selectedLabel(_ style: ThemeControlStyle) -> Color {
+        switch style {
+        case .filled, .neon: Theme.Colors.accentText
+        case .tinted: Theme.Colors.onAccent
+        case .outlined: Theme.Colors.background
+        }
     }
 }
 
@@ -78,6 +100,7 @@ struct SizeTab: View {
     let session: MeasureSession
     @Binding var unit: LengthUnit
     let reconstruct: () -> Void
+    let reconstructOnMac: () -> Void
 
     var body: some View {
         List {
@@ -90,6 +113,9 @@ struct SizeTab: View {
                     if scan.imageCount > 0 {
                         Button("Reconstruct", action: reconstruct)
                             .buttonStyle(.themePrimary)
+                            .panelRow()
+                        Button("Reconstruct on a Mac", systemImage: "desktopcomputer", action: reconstructOnMac)
+                            .buttonStyle(.themeSecondary)
                             .panelRow()
                     }
                 }
@@ -270,7 +296,7 @@ struct MeasurementsTab: View {
                     }
                     .padding(.horizontal, 10)
                     .frame(minHeight: 36)
-                    .background(Theme.Colors.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))
+                    .background { ThemeControlBackground(shape: AnyShape(RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))) }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(role.title) colour: \((role == .regular ? regular : selected).displayName)")
