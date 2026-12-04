@@ -51,6 +51,7 @@ fastlane/test_output/
 *.obj
 *_Images.zip
 snug-recon-out/
+ScannedAssets/
 
 # Local tooling and notes
 .claude/
