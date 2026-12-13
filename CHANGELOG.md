@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
 - More room around the viewer tabs and below them.
 - Notes tab in the scan viewer: notes typed or dictated, newest first, with edit and delete. Notes are saved in notes.json in the scan folder.
 - Tap the model on the Notes tab to pin the next note to that point; selecting a pinned note highlights its pin.
@@ -32,6 +34,7 @@
 - Export: STL (millimetres), USDZ, and a photos zip for Mac reconstruction.
 - Projects gallery with tags and scan metadata.
 
-[Unreleased]: https://github.com/DrBenedictPorkins/Snug/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/DrBenedictPorkins/Snug/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DrBenedictPorkins/Snug/releases/tag/v1.2.0
 [1.1.0]: https://github.com/DrBenedictPorkins/Snug/releases/tag/v1.1.0
 [1.0.0]: https://github.com/DrBenedictPorkins/Snug/releases/tag/v1.0.0
