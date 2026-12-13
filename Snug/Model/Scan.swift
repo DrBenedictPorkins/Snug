@@ -24,6 +24,8 @@ struct Scan: Identifiable, Hashable, Sendable {
     /// Reconstructed model, metres (USDZ convention).
     var modelURL: URL { folder.appending(path: "model.usdz") }
     var measurementsURL: URL { folder.appending(path: "measurements.json") }
+    /// Notes, typed or dictated, some pinned to the model. See ScanNote.
+    var notesURL: URL { folder.appending(path: NoteFile.fileName) }
     /// Names, project, tags and post-reconstruction results. See ScanMetadata.
     var metadataURL: URL { ScanMetadataFile.url(in: folder) }
     /// Square PNG written by ScanPostProcessor. May not exist.

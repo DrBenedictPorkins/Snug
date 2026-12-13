@@ -203,6 +203,7 @@ final class ViewerSnapshotTests: XCTestCase {
     func testSizeNoMetricsNoBox() async throws { try await render("size-nometrics-nobox", model: true, metrics: false, tab: .size, detent: .half, box: false) }
     func testMeasurementsTall() async throws { try await render("measurements-tall", model: true, metrics: true, tab: .measurements, detent: .tall) }
     func testExportHalf() async throws { try await render("export-half", model: true, metrics: true, tab: .export, detent: .half) }
+    func testNotesHalf() async throws { try await render("notes-half", model: true, metrics: true, tab: .notes, detent: .half) }
     func testMarkers() async throws {
         try await render("markers", model: true, metrics: true, tab: .measurements, detent: .half,
                          measurements: true, pressLabel: "M2")
@@ -210,6 +211,12 @@ final class ViewerSnapshotTests: XCTestCase {
     func testLoupe() async throws {
         try await render("loupe", model: true, metrics: true, tab: .measurements, detent: .half,
                          measurements: true, loupeLabel: "M3")
+    }
+    /// Notes tab on the step fixture: two taps place a pin, captured after each.
+    func testNotesPins() async throws {
+        let url = try MeasureFaceFixtures.writeUSDZ(MeasureFaceFixtures.stepMesh())
+        try await render("notes-pins", model: true, metrics: false, tab: .notes, detent: .half,
+                         modelFile: url, picks: [[0.015, 0.02, 0.03], [0.05, 0.07, 0.03]])
     }
     func testFaces() async throws {
         let url = try MeasureFaceFixtures.writeUSDZ(MeasureFaceFixtures.stepMesh())

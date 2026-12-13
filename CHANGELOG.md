@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- More room around the viewer tabs and below them.
+- Notes tab in the scan viewer: notes typed or dictated, newest first, with edit and delete. Notes are saved in notes.json in the scan folder.
+- Tap the model on the Notes tab to pin the next note to that point; selecting a pinned note highlights its pin.
+- Dictation: hold the microphone button to dictate a note or a measurement label. Speech is turned into text on the iPhone; no audio is stored or sent.
+- Measurement rename opens a sheet with the dictation button.
+- Reconstructing a scan again removes note pins and keeps the note text.
+- Measuring works only on the Measure tab (renamed from Measurements); other tabs show the model without measurement markers, and leaving the tab drops a half-made measurement.
+- The back swipe is off in the scan viewer, so dragging the model no longer closes the screen; the Back button closes it.
+- Measure tab: mode (with icons) and unit share one row; the unit is a compact menu.
+- Fixed: deleting a measurement left part of its line and an end point drawn on the model.
+- Privacy policy.
+
 ## [1.1.0] - 2026-12-03
 
 - Themes: Workshop, Futuristic, Modern iOS and Clean & Slick, chosen from the gallery menu.

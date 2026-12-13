@@ -18,6 +18,68 @@ final class MeasureSession {
     var showBox = true {
         didSet { made?.setBoxVisible(showBox); updateLabels() }
     }
+    /// Measuring is possible and markers are drawn only while this is true. Turning it off discards a
+    /// half-made measurement.
+    var measuringActive = true {
+        didSet {
+            guard measuringActive != oldValue else { return }
+            if !measuringActive { discardInProgress() }
+            updatePlacement()
+            refresh()
+            refreshHighlights()
+        }
+    }
+
+    /// A note pin to draw. World space, metres.
+    struct Pin: Equatable {
+        var point: SIMD3<Float>
+        var highlighted: Bool
+    }
+    /// While true (the Notes tab), a tap on the model goes to `onPinTap` instead of measuring, and note pins
+    /// are shown.
+    var pinsActive = false {
+        didSet {
+            guard pinsActive != oldValue else { return }
+            updatePlacement()
+            drawPins()
+        }
+    }
+    /// Receives taps on the model while `pinsActive`.
+    @ObservationIgnored var onPinTap: ((SIMD3<Float>) -> Void)?
+    @ObservationIgnored private var pins: [Pin] = []
+
+    /// A note pin's screen position (view space), where the map-pin icon's tip goes.
+    struct PinMark: Equatable {
+        var point: CGPoint
+        var highlighted: Bool
+    }
+    /// Pins on screen, drawn by the screen as map-pin icons over the viewer. Empty off the Notes tab.
+    private(set) var pinMarks: [PinMark] = []
+
+    /// Pins shown now: every pin on the Notes tab, none elsewhere.
+    var visiblePins: [Pin] { pinsActive ? pins : [] }
+
+    /// Sets the note pins; they are shown only while `pinsActive`.
+    func showPins(_ list: [Pin]) {
+        pins = list
+        drawPins()
+    }
+
+    /// Re-projects the visible pins. Only writes when a value changed.
+    private func drawPins() {
+        var next: [PinMark] = []
+        let shown = visiblePins
+        if let viewer = made, !shown.isEmpty {
+            next = zip(shown, viewer.project(shown.map(\.point))).compactMap { pin, p in
+                p.map { PinMark(point: $0, highlighted: pin.highlighted) }
+            }
+        }
+        if next != pinMarks { pinMarks = next }
+    }
+
+    private func updatePlacement() {
+        made?.setPlacement(tap: measuringActive || pinsActive, hold: measuringActive)
+    }
 
     /// Colours measurements are drawn in; also used for the swatch beside each list row.
     private(set) var regularColor = MeasureColor.defaultRegular
@@ -90,12 +152,17 @@ final class MeasureSession {
         }
         guard scan.hasModel, !modelLoaded, !isLoading else { return }
         viewer.onPick = { [weak self] p in self?.pick(p) }
-        viewer.onViewChange = { [weak self] in self?.updateLabels() }
+        viewer.onViewChange = { [weak self] in
+            self?.updateLabels()
+            self?.drawPins()
+        }
         viewer.onLongPress = { [weak self] p in self?.longPress(at: p) }
         viewer.classifyHold = { [weak self] p in
             self?.classifyHold(at: p) ?? ViewerController.HoldClass(handle: nil, nearMeasurement: false)
         }
         viewer.onAdjust = { [weak self] e in self?.adjust(e) }
+        updatePlacement()
+        drawPins()
         isLoading = true
         do {
             try await viewer.load(url: scan.modelURL)
@@ -125,6 +192,11 @@ final class MeasureSession {
     }
 
     func pick(_ point: SIMD3<Float>) {
+        if pinsActive {
+            onPinTap?(point)
+            return
+        }
+        guard measuringActive else { return }
         if mode == .faces {
             pickFace(point)
             return
@@ -285,14 +357,20 @@ final class MeasureSession {
     }
 
     private func modeChanged() {
+        discardInProgress()
+        refresh()
+        refreshHighlights()
+    }
+
+    /// Drops a half-made measurement: the pending first point, or the first face and any fit in flight.
+    private func discardInProgress() {
         faceEpoch += 1
         pending = nil
+        adjusting = nil
         firstFace = nil
         firstFaceFit = nil
         deferredTap = nil
         flow.reset()
-        refresh()
-        refreshHighlights()
     }
 
     private func pickFace(_ point: SIMD3<Float>) {
@@ -357,7 +435,7 @@ final class MeasureSession {
                 refit(m, fitter: fitter)
             }
         }
-        made?.showFaceHighlights(list)
+        made?.showFaceHighlights(measuringActive ? list : [])
     }
 
     private func refit(_ m: SnugMeasurement, fitter: FaceFitter) {
@@ -400,7 +478,11 @@ final class MeasureSession {
     }
 
     private func refresh() {
-        made?.showMarkers(measurements: displayMeasurements, pending: displayPending, selected: selectedID)
+        if measuringActive {
+            made?.showMarkers(measurements: displayMeasurements, pending: displayPending, selected: selectedID)
+        } else {
+            made?.showMarkers(measurements: [], pending: nil, selected: nil)
+        }
     }
 }
 

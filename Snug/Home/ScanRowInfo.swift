@@ -56,12 +56,18 @@ enum ScanRowInfo {
     }
 
     /// States what a rebuild removes.
-    static func rebuildMessage(measurementCount: Int) -> String {
+    static func rebuildMessage(measurementCount: Int, pinCount: Int = 0) -> String {
         let kept = "The photos are kept."
+        let pins: String
+        switch pinCount {
+        case 0: pins = ""
+        case 1: pins = " The pin on 1 note is removed; the note text is kept."
+        default: pins = " The pins on \(pinCount) notes are removed; the note text is kept."
+        }
         switch measurementCount {
-        case 0: return "The current model is replaced. \(kept)"
-        case 1: return "The current model is replaced and its 1 measurement is deleted. \(kept)"
-        default: return "The current model is replaced and its \(measurementCount) measurements are deleted. \(kept)"
+        case 0: return "The current model is replaced.\(pins) \(kept)"
+        case 1: return "The current model is replaced and its 1 measurement is deleted.\(pins) \(kept)"
+        default: return "The current model is replaced and its \(measurementCount) measurements are deleted.\(pins) \(kept)"
         }
     }
 

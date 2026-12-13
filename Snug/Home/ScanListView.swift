@@ -82,7 +82,8 @@ struct ScanListView: View {
             Button("Reconstruct again", role: .destructive) { reconstructScan = scan }
             Button("Cancel", role: .cancel) {}
         } message: { scan in
-            Text(ScanRowInfo.rebuildMessage(measurementCount: ScanRebuild.measurementCount(scan)))
+            Text(ScanRowInfo.rebuildMessage(measurementCount: ScanRebuild.measurementCount(scan),
+                                             pinCount: ScanRebuild.pinCount(scan)))
         }
         .confirmationDialog(deleteTarget.map { GalleryLogic.deleteTitle(count: $0.ids.count) } ?? "",
                             isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),

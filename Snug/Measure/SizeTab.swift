@@ -6,6 +6,10 @@ struct ThemeSegmented<Value: Hashable & Identifiable>: View {
     @Binding var selection: Value
     let title: (Value) -> String
     var label: String
+    /// SF Symbol shown before each title.
+    var icon: ((Value) -> String)? = nil
+    /// Segments sized to their content instead of filling the row.
+    var compact = false
 
     var body: some View {
         let style = Theme.palette.controlStyle
@@ -15,24 +19,28 @@ struct ThemeSegmented<Value: Hashable & Identifiable>: View {
                 Button {
                     selection = option
                 } label: {
-                    Text(title(option))
-                        .font(Theme.Fonts.cardTitle)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .foregroundStyle(selected ? Self.selectedLabel(style) : Theme.Colors.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                        .background {
-                            if selected {
-                                let shape = RoundedRectangle(cornerRadius: max(Theme.Radius.chip - 3, 0), style: .continuous)
-                                shape
-                                    .fill(Self.selectedFill(style))
-                                    .shadow(color: Theme.Colors.shadow.opacity(style == .filled ? 0.18 : 0), radius: 1.5, y: 1)
-                                    .overlay {
-                                        if style == .neon { shape.strokeBorder(Theme.Colors.accent, lineWidth: 1) }
-                                    }
-                            }
+                    HStack(spacing: 5) {
+                        if let icon { Image(systemName: icon(option)).imageScale(.small) }
+                        Text(title(option))
+                    }
+                    .font(Theme.Fonts.cardTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(selected ? Self.selectedLabel(style) : Theme.Colors.textSecondary)
+                    .padding(.horizontal, compact ? 12 : 6)
+                    .frame(maxWidth: compact ? nil : .infinity, minHeight: 34)
+                    .background {
+                        if selected {
+                            let shape = RoundedRectangle(cornerRadius: max(Theme.Radius.chip - 3, 0), style: .continuous)
+                            shape
+                                .fill(Self.selectedFill(style))
+                                .shadow(color: Theme.Colors.shadow.opacity(style == .filled ? 0.18 : 0), radius: 1.5, y: 1)
+                                .overlay {
+                                    if style == .neon { shape.strokeBorder(Theme.Colors.accent, lineWidth: 1) }
+                                }
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -68,6 +76,31 @@ struct UnitPicker: View {
 
     var body: some View {
         ThemeSegmented(options: LengthUnit.allCases, selection: $unit, title: { $0.rawValue }, label: "Unit")
+    }
+}
+
+/// Compact unit selector: a chip showing the current unit that opens a menu of units.
+struct UnitMenu: View {
+    @Binding var unit: LengthUnit
+
+    var body: some View {
+        Menu {
+            Picker("Unit", selection: $unit) {
+                ForEach(LengthUnit.allCases) { Text($0.rawValue).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(unit.rawValue)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .font(Theme.Fonts.cardTitle)
+            .foregroundStyle(Theme.Colors.accentText)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .background { ThemeControlBackground(shape: AnyShape(RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous))) }
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Unit: \(unit.rawValue)")
     }
 }
 
@@ -186,8 +219,11 @@ struct MeasurementsTab: View {
 
     @AppStorage("measureColor") private var regularID = MeasureColor.defaultRegular.rawValue
     @AppStorage("measureSelectedColor") private var selectedID = MeasureColor.defaultSelected.rawValue
-    @State private var renameID: UUID?
-    @State private var renameText = ""
+    private struct Renaming: Identifiable {
+        let id: UUID
+        let label: String
+    }
+    @State private var renaming: Renaming?
     @State private var pickingRole: MeasureColor.Role?
 
     private var regular: MeasureColor { MeasureColor(rawValue: regularID) ?? .defaultRegular }
@@ -203,11 +239,15 @@ struct MeasurementsTab: View {
         List {
             if scan.hasModel {
                 Section {
-                    ThemeSegmented(options: MeasureMode.allCases,
-                                   selection: Binding(get: { session.mode }, set: { session.mode = $0 }),
-                                   title: { $0.title }, label: "Mode")
-                        .panelRow().listRowSeparator(.hidden)
-                    UnitPicker(unit: $unit).panelRow().listRowSeparator(.hidden)
+                    HStack {
+                        ThemeSegmented(options: MeasureMode.allCases,
+                                       selection: Binding(get: { session.mode }, set: { session.mode = $0 }),
+                                       title: { $0.title }, label: "Mode",
+                                       icon: { $0 == .faces ? "square.split.2x1" : "ruler" }, compact: true)
+                        Spacer()
+                        UnitMenu(unit: $unit)
+                    }
+                    .panelRow().listRowSeparator(.hidden)
                     HStack(alignment: .top) {
                         statusView
                         Spacer()
@@ -250,18 +290,12 @@ struct MeasurementsTab: View {
                     .panelRow(m.id == session.selectedID ? Theme.Colors.fill : Theme.Colors.surface)
                     .onTapGesture { session.select(m.id) }
                     .contextMenu {
-                        Button("Rename", systemImage: "pencil") {
-                            renameText = m.label
-                            renameID = m.id
-                        }
+                        Button("Rename", systemImage: "pencil") { renaming = Renaming(id: m.id, label: m.label) }
                         Button("Delete", systemImage: "trash", role: .destructive) { session.deleteCandidate = m.id }
                     }
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) { session.delete(m.id) } label: { Text("Delete") }
-                        Button {
-                            renameText = m.label
-                            renameID = m.id
-                        } label: { Text("Rename") }
+                        Button { renaming = Renaming(id: m.id, label: m.label) } label: { Text("Rename") }
                     }
                 }
             }
@@ -271,12 +305,9 @@ struct MeasurementsTab: View {
         .sheet(item: $pickingRole) { role in
             MeasureColorSheet(role: role, regular: regular, selected: selected) { choose($0, for: role) }
         }
-        .alert("Rename", isPresented: Binding(
-            get: { renameID != nil }, set: { if !$0 { renameID = nil } })) {
-            TextField("Label", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
-                if let id = renameID { session.rename(id, to: renameText) }
+        .sheet(item: $renaming) { r in
+            TextEditSheet(title: "Rename measurement", placeholder: "Label", initial: r.label) {
+                session.rename(r.id, to: $0)
             }
         }
     }

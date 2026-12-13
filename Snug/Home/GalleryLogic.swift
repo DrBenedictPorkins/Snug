@@ -110,7 +110,7 @@ enum GalleryLogic {
         count == 1 ? "Delete 1 scan?" : "Delete \(count) scans?"
     }
 
-    static let deleteMessage = "The images, model and measurements are removed from this iPhone."
+    static let deleteMessage = "The images, model, measurements and notes are removed from this iPhone."
 
     // MARK: Project and tag edits
 

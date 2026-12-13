@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Destination for a tapped scan: full-screen viewer with a resizable bottom panel
-/// (Size, Measurements, Export).
+/// (Size, Measurements, Notes, Export).
 ///
 /// The panel is part of this view, not a `.sheet`, so it cannot outlive the screen and the
 /// viewer above it keeps its gestures. The viewer is inset by the panel's resting height,
@@ -16,6 +16,7 @@ struct ScanViewerScreen: View {
     @AppStorage("showBoundingBox") private var showBox = true
 
     @State private var session = MeasureSession()
+    @State private var notes = NotesSession()
     @State private var tab: ViewerTab
     @State private var detent: PanelDetent
     @GestureState private var dragOffset: CGFloat = 0
@@ -56,8 +57,17 @@ struct ScanViewerScreen: View {
         .navigationTitle(scan.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .task { notes.start(scan: scan, measure: session) }
         .task(id: scan.hasModel) { await session.start(scan: scan) }
         .onChange(of: showBox, initial: true) { _, on in session.showBox = on }
+        // Measuring and its markers exist only on the Measurements tab.
+        .onChange(of: tab, initial: true) { _, t in
+            session.measuringActive = t == .measurements
+            // Note pins are placed and shown only on the Notes tab.
+            session.pinsActive = t == .notes
+        }
+        // The viewer's drags would otherwise trigger the back swipe; the Back button closes the screen.
+        .background { BackSwipeDisabler().frame(width: 0, height: 0) }
         .sheet(isPresented: $showMacInfo) { MacReconstructionInfo(scan: scan) }
         .fullScreenCover(isPresented: $reconstructing, onDismiss: { store.reload() }) {
             ReconstructionView(scan: scan) { reconstructing = false }
@@ -70,7 +80,7 @@ struct ScanViewerScreen: View {
         .confirmationDialog(ScanRowInfo.deleteTitle(scan), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { delete() }
         } message: {
-            Text("The images, model and measurements are removed from this iPhone.")
+            Text("The images, model, measurements and notes are removed from this iPhone.")
         }
         .alert(deleteTitle, isPresented: Binding(get: { session.deleteCandidate != nil },
                                                   set: { if !$0 { session.deleteCandidate = nil } })) {
@@ -103,6 +113,7 @@ struct ScanViewerScreen: View {
         if scan.hasModel {
             ViewerRepresentable(controller: session.viewer)
                 .overlay { boxLabels }
+                .overlay { pinMarks }
                 .overlay {
                     if session.isLoading { ProgressView().tint(Theme.Colors.textSecondary) }
                     if let e = session.loadError {
@@ -145,6 +156,26 @@ struct ScanViewerScreen: View {
         .allowsHitTesting(false)
     }
 
+    /// Note pins on the Notes tab: map-pin icons with the tip on the pinned point. The selected note's pin
+    /// and the point for the next note are larger and in the selected colour. They never take touches.
+    private var pinMarks: some View {
+        ZStack {
+            ForEach(Array(session.pinMarks.enumerated()), id: \.offset) { _, mark in
+                let size: CGFloat = mark.highlighted ? 34 : 26
+                let color = mark.highlighted ? session.selectedColor : session.regularColor
+                Image(systemName: "mappin")
+                    .font(.system(size: size, weight: .bold))
+                    .foregroundStyle(Color(uiColor: color.uiColor))
+                    .shadow(color: Color(uiColor: color.contrast.uiColor), radius: 0.5)
+                    .shadow(color: Color(uiColor: color.contrast.uiColor), radius: 0.5)
+                    .frame(width: size * 2, height: size * 2, alignment: .bottom)
+                    .position(x: mark.point.x, y: mark.point.y - size)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     // MARK: Panel
 
     private func panel(height: CGFloat, bottomInset: CGFloat, heights: [PanelDetent: CGFloat]) -> some View {
@@ -164,7 +195,7 @@ struct ScanViewerScreen: View {
                                title: { $0.title }, label: "Tab")
                     .padding(.horizontal)
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, 16)
 
             ZStack {
                 // All tabs stay alive so an export in progress and scroll positions survive a tab switch.
@@ -173,6 +204,8 @@ struct ScanViewerScreen: View {
                     .tabVisibility(tab == .size)
                 MeasurementsTab(scan: scan, session: session, unit: $unit)
                     .tabVisibility(tab == .measurements)
+                NotesTab(scan: scan, notes: notes)
+                    .tabVisibility(tab == .notes)
                 ExportView(scan: scan, embedded: true)
                     .tabVisibility(tab == .export)
             }
@@ -266,12 +299,13 @@ struct ScanViewerScreen: View {
 }
 
 enum ViewerTab: String, CaseIterable, Identifiable {
-    case size, measurements, export
+    case size, measurements, notes, export
     var id: String { rawValue }
     var title: String {
         switch self {
         case .size: "Size"
-        case .measurements: "Measurements"
+        case .measurements: "Measure"
+        case .notes: "Notes"
         case .export: "Export"
         }
     }
@@ -310,5 +344,41 @@ private extension View {
         opacity(visible ? 1 : 0)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
+    }
+}
+
+/// Turns off the navigation back swipe (edge and, on iOS 26+, content swipe) while the screen is shown,
+/// and restores the previous state when it goes away.
+struct BackSwipeDisabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        private var saved: [(recognizer: UIGestureRecognizer, wasEnabled: Bool)] = []
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            disable()
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            restore()
+        }
+
+        func disable() {
+            guard saved.isEmpty, let nav = navigationController else { return }
+            var list: [UIGestureRecognizer?] = [nav.interactivePopGestureRecognizer]
+            if #available(iOS 26.0, *) { list.append(nav.interactiveContentPopGestureRecognizer) }
+            for g in list.compactMap({ $0 }) {
+                saved.append((g, g.isEnabled))
+                g.isEnabled = false
+            }
+        }
+
+        func restore() {
+            for s in saved { s.recognizer.isEnabled = s.wasEnabled }
+            saved = []
+        }
     }
 }

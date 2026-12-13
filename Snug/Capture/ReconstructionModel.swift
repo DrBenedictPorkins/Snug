@@ -259,12 +259,16 @@ enum ScanRebuild {
         (try? MeasurementFile.load(from: scan.measurementsURL).count) ?? 0
     }
 
-    /// Puts the new model in place and removes what belonged to the old one: its measurements and exports.
+    static func pinCount(_ scan: Scan) -> Int { NoteFile.pinCount(at: scan.notesURL) }
+
+    /// Puts the new model in place and removes what belonged to the old one: its measurements, exports and
+    /// note pins. Note text is kept.
     static func commit(_ scan: Scan) throws {
         let fm = FileManager.default
         _ = try fm.replaceItemAt(scan.modelURL, withItemAt: pendingURL(scan))
         for stale in [scan.measurementsURL, scan.exportFolder] where fm.fileExists(atPath: stale.path) {
             try fm.removeItem(at: stale)
         }
+        try NoteFile.removePins(at: scan.notesURL)
     }
 }

@@ -103,6 +103,9 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     /// Candidate point shown while placing a new point.
     private var previewPoint: SIMD3<Float>?
     private(set) var loupe: LoupeView?
+    /// Point placement recognisers. Disabled while measuring is off; orbit, move and pinch stay on.
+    private let tap = UITapGestureRecognizer()
+    private let hold = UILongPressGestureRecognizer()
 
     /// Number of viewers created in this process. Lets a test check that none is made by accident.
     private(set) static var createdCount = 0
@@ -137,7 +140,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         let movePan = UIPanGestureRecognizer(target: self, action: #selector(handleMove(_:)))
         movePan.minimumNumberOfTouches = 2
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
-        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+        tap.addTarget(self, action: #selector(handleTap(_:)))
         // One hold recogniser (0.15 s, finger within 10 pt) drives loupe placement, handle dragging and the
         // delete prompt; the rule is `GestureRule`. Arrangement:
         // - a quick one-finger drag moves more than 10 pt before 0.15 s, so the hold recogniser fails and the
@@ -146,7 +149,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         //   a touch that becomes a hold never also drops a point;
         // - the hold is exclusive with the pans and pinch (see the delegate), so once it has begun the
         //   camera does not move while the finger drags the point.
-        let hold = UILongPressGestureRecognizer(target: self, action: #selector(handleHold(_:)))
+        hold.addTarget(self, action: #selector(handleHold(_:)))
         hold.minimumPressDuration = GestureRule.holdDelay
         hold.allowableMovement = GestureRule.slop
         hold.numberOfTouchesRequired = 1
@@ -156,6 +159,28 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
             arView.addGestureRecognizer(g)
         }
     }
+
+    /// Turns tap and hold (point placement, handle drag, delete prompt) on or off. Turning them off
+    /// cancels a hold in progress, which closes the loupe.
+    func setMeasuringEnabled(_ on: Bool) {
+        setPlacement(tap: on, hold: on)
+    }
+
+    /// Tap reports a mesh point through `onPick`; hold drives loupe placement, handle drag and the delete
+    /// prompt. Placing a note pin uses the tap alone.
+    func setPlacement(tap tapOn: Bool, hold holdOn: Bool) {
+        tap.isEnabled = tapOn
+        hold.isEnabled = holdOn
+    }
+
+    /// Whether the tap recogniser is on. Used by tests.
+    var isTapEnabled: Bool { tap.isEnabled }
+
+    /// Whether tap and hold are on. Used by tests.
+    var isMeasuringEnabled: Bool { tap.isEnabled && hold.isEnabled }
+
+    /// Number of marker entities in the main view. Used by tests.
+    var markerEntityCount: Int { overlay.children.count }
 
     // MARK: Loading
 
@@ -252,7 +277,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
 
     /// Thin wireframe at the model's world bounds (metres). Children of the anchor, never of the model root.
     private func buildBox(into parent: Entity, min lo: SIMD3<Float>, max hi: SIMD3<Float>) {
-        for child in parent.children { child.removeFromParent() }
+        parent.removeAllChildren()
         let radius = boundsRadius * 0.003
         for (a, b) in BoxGeometry.edges(min: lo, max: hi) {
             let seg = ModelSpace.segment(from: a, to: b)
@@ -322,7 +347,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
         drawMarkers(into: overlay, measurements: measurements, pending: pending, selected: selected)
         // The loupe has its own copy so the markers appear magnified too. Clones share mesh and material.
         if let loupe {
-            for child in loupe.overlay.children { child.removeFromParent() }
+            loupe.overlay.removeAllChildren()
             // Marker sizes are world sizes; shrunk by the zoom here so a marker is no larger in the loupe than
             // in the main view and does not hide what is being aimed at. A dash keeps its length.
             let k = Float(1 / LoupeView.zoom)
@@ -337,7 +362,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
 
     private func drawMarkers(into overlay: Entity, measurements: [SnugMeasurement], pending: SIMD3<Float>?,
                              selected: UUID?) {
-        for child in overlay.children { child.removeFromParent() }
+        overlay.removeAllChildren()
         let dashLength = boundsRadius * 0.05
 
         for m in measurements {
@@ -368,7 +393,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     /// The candidate point while placing is its own pair of entities per scene, so a drag update does not
     /// rebuild every measurement.
     private func drawPreview(into parent: Entity) {
-        for child in parent.children { child.removeFromParent() }
+        parent.removeAllChildren()
         guard let p = previewPoint else { return }
         markerPoint(at: p, color: markerColors.selected, scale: 1.7, into: parent)
     }
@@ -384,7 +409,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func redrawHighlights() {
-        for child in highlightEntity.children { child.removeFromParent() }
+        highlightEntity.removeAllChildren()
         let lift = boundsRadius * 0.004
         let color = markerColors.selected.uiColor.withAlphaComponent(0.6)
         for h in highlights where !h.corners.isEmpty {
@@ -397,7 +422,7 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
             highlightEntity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
         if let loupe {
-            for child in loupe.highlight.children { child.removeFromParent() }
+            loupe.highlight.removeAllChildren()
             for child in highlightEntity.children { loupe.highlight.addChild(child.clone(recursive: true)) }
         }
     }
@@ -562,5 +587,13 @@ final class ViewerController: NSObject, UIGestureRecognizerDelegate {
                                        shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {
         !(a is UITapGestureRecognizer) && !(b is UITapGestureRecognizer)
             && !(a is UILongPressGestureRecognizer) && !(b is UILongPressGestureRecognizer)
+    }
+}
+
+extension Entity {
+    /// Removes every child. `children` is a live collection, so removing while iterating it directly skips
+    /// entries; this iterates a copy.
+    func removeAllChildren() {
+        for child in Array(children) { child.removeFromParent() }
     }
 }
